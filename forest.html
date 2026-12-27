@@ -573,6 +573,14 @@
         { name: "宝藏之心", walls: 28, traps: 6, monsters: 3, coins: 8, gems: 4, chests: 2, berries: 2, fog: 2.4, intro: "最后一关，森林的心脏就在前方" }
       ];
       var VALUES = { coin: 10, gem: 50, chest: 100, berry: 20 };
+      /* 野兽玩法（防堵死）：感知范围外不追、追满步数就放弃回窝、
+         移动速度只有玩家一半、出生点与门前是安全区、
+         咬到人后被驱散并冷却、绝不把玩家所有出口堵死 */
+      var MONSTER_SENSE = 4;        // 感知距离（按路径步数）
+      var MONSTER_LOSE = 6;         // 拉开到这个距离就跟丢
+      var MONSTER_CHASE_TURNS = 9;  // 最多追 9 个玩家回合就放弃
+      var MONSTER_COOLDOWN = 6;     // 放弃/被驱散后 6 回合不再追
+      var MONSTER_MIN_ESCAPE = 4;   // 玩家至少要留这么多格活动空间
 
       /* ================= 状态 ================= */
       var S = {
@@ -598,6 +606,7 @@
         explored: {},
         player: { x: 0, y: ROWS - 1, px: 0, py: ROWS - 1, face: 1, anim: null },
         invincibleUntil: 0,
+        protectTurns: 0,
         hintPath: null,
         hintUntil: 0,
         shakeUntil: 0,
@@ -608,6 +617,11 @@
       };
       var START = { x: 0, y: ROWS - 1 };
       var EXIT = { x: COLS - 1, y: 0 };
+      /* 出生点与林间之门周围一圈是安全区：野兽不进来、不堵门 */
+      function isSafeZone(x, y) {
+        return Math.max(Math.abs(x - START.x), Math.abs(y - START.y)) <= 1 ||
+               Math.max(Math.abs(x - EXIT.x), Math.abs(y - EXIT.y)) <= 1;
+      }
       var particles = [];
       var floaters = [];
 
@@ -689,9 +703,10 @@
           if (free.length < need + 4) continue;
 
           var used = {};
-          function take(minD, maxD) {
+          function take(minD, maxD, filter) {
             var cands = free.filter(function (c) {
-              return !used[key(c.x, c.y)] && c.d >= minD && (maxD === undefined || c.d <= maxD);
+              return !used[key(c.x, c.y)] && c.d >= minD && (maxD === undefined || c.d <= maxD) &&
+                (!filter || filter(c));
             });
             if (!cands.length) return null;
             var c = cands[rand(cands.length)];
@@ -715,16 +730,22 @@
           if (!ok) continue;
           var traps = {};
           for (var t = 0; t < cfg.traps; t++) {
-            var tc = take(3) || take(2);
+            var tc = take(3, undefined, function (c) { return !isSafeZone(c.x, c.y); }) ||
+                     take(2, undefined, function (c) { return !isSafeZone(c.x, c.y); });
             if (!tc) { ok = false; break; }
             traps[key(tc.x, tc.y)] = true;
           }
           if (!ok) continue;
           var monsters = [];
           for (var m = 0; m < cfg.monsters; m++) {
-            var mc = take(6) || take(4);
+            var notSafe = function (c) { return !isSafeZone(c.x, c.y); };
+            var mc = take(6, undefined, notSafe) || take(4, undefined, notSafe);
             if (!mc) { ok = false; break; }
-            monsters.push({ x: mc.x, y: mc.y, px: mc.x, py: mc.y, face: -1, anim: null });
+            monsters.push({
+              x: mc.x, y: mc.y, px: mc.x, py: mc.y, face: -1, anim: null,
+              homeX: mc.x, homeY: mc.y, state: "wander",
+              chaseTurns: 0, cooldown: 0, rest: false, mood: "", moodUntil: 0
+            });
           }
           if (!ok) continue;
 
@@ -757,7 +778,7 @@
         S.treasureTotal = cfg.coins + cfg.gems + cfg.chests;
         S.explored = {};
         S.player = { x: START.x, y: START.y, px: START.x, py: START.y, face: 1, anim: null };
-        S.invincibleUntil = 0; S.hintPath = null; S.warnedMonster = false;
+        S.invincibleUntil = 0; S.protectTurns = 0; S.hintPath = null; S.warnedMonster = false;
         particles = []; floaters = [];
         reveal();
         S.mode = "playing";
@@ -1075,7 +1096,12 @@
         var hitMonster = S.monsters.filter(function (m) { return m.x === nx && m.y === ny; })[0];
         if (hitMonster) {
           S.bump = { dx: d[0], dy: d[1], t0: now };
-          damage("野兽扑了过来！");
+          if (now < S.invincibleUntil || S.protectTurns > 0) {
+            disperseMonster(hitMonster);
+            toast("野兽被吓退了，趁现在走！");
+          } else {
+            monsterHitPlayer(hitMonster, "野兽扑了过来！");
+          }
           moveLockUntil = now + 260;
           return;
         }
@@ -1146,10 +1172,10 @@
 
       function damage(msg) {
         var now = performance.now();
-        if (now < S.invincibleUntil || S.mode !== "playing") return;
+        if (now < S.invincibleUntil || S.mode !== "playing") return false;
         S.hp--;
         S.damageTaken++;
-        S.invincibleUntil = now + 1600;
+        S.invincibleUntil = now + 2000;
         S.shakeUntil = now + 320;
         S.hurtAt = now;
         SFX.hurt();
@@ -1160,51 +1186,220 @@
           SFX.lose();
           setTimeout(gameOver, 700);
         }
+        return true;
+      }
+
+      /* ================= 野兽 AI =================
+         状态机：wander 游荡 / chase 追击 / return 放弃后回窝。
+         追击有感知范围与步数上限，移动隔一回合喘一口气（玩家走 2 步它走 1 步），
+         不进安全区、不堵死玩家出口；咬到人会被驱散并进入冷却。 */
+      function monsterPassable(m, x, y, allowPlayer) {
+        if (!inBounds(x, y) || isWall(x, y)) return false;
+        if (isSafeZone(x, y)) return false;
+        if (S.items[key(x, y)] || S.traps[key(x, y)]) return false;
+        if (x === S.player.x && y === S.player.y) return !!allowPlayer;
+        return !S.monsters.some(function (o) { return o !== m && o.x === x && o.y === y; });
+      }
+      /* 玩家当前能走到的格子数（野兽假定站在 mx,my）；用来判断会不会被堵死 */
+      function escapeRoom(m, mx, my) {
+        var res = bfs(S.player.x, S.player.y, function (x, y) {
+          if (isWall(x, y)) return true;
+          if (x === EXIT.x && y === EXIT.y && !S.hasKey) return true;
+          if (x === mx && y === my) return true;
+          return S.monsters.some(function (o) { return o !== m && o.x === x && o.y === y; });
+        });
+        return Object.keys(res.dist).length;
+      }
+      /* 这一步会不会把玩家封进小死角（活动空间不足且比现在更小） */
+      function moveSealsPlayer(m, nx, ny) {
+        if (nx === S.player.x && ny === S.player.y) return false; // 扑咬后会驱散，不算堵
+        var before = escapeRoom(m, m.x, m.y);
+        var after = escapeRoom(m, nx, ny);
+        return after < MONSTER_MIN_ESCAPE && after < before;
+      }
+      function monsterNeighbors(m) {
+        return [[1,0],[-1,0],[0,1],[0,-1]]
+          .map(function (d) { return [m.x + d[0], m.y + d[1]]; })
+          .filter(function (p) {
+            return monsterPassable(m, p[0], p[1], false) && !moveSealsPlayer(m, p[0], p[1]);
+          });
+      }
+      function setMood(m, mood, ms) {
+        m.mood = mood;
+        m.moodUntil = performance.now() + (ms || 1100);
+      }
+      function moveMonster(m, target, dur) {
+        if (target[0] !== m.x) m.face = target[0] > m.x ? 1 : -1;
+        animateTo(m, target[0], target[1], dur || 210);
+      }
+      /* 让开一步：优先选能扩大玩家活动空间、离玩家更远的格子 */
+      function stepAside(m) {
+        var opts = monsterNeighbors(m);
+        if (!opts.length) return false;
+        var curRoom = escapeRoom(m, m.x, m.y);
+        var curDist = Math.abs(m.x - S.player.x) + Math.abs(m.y - S.player.y);
+        var scored = opts.map(function (p) {
+          return {
+            p: p,
+            room: escapeRoom(m, p[0], p[1]),
+            dist: Math.abs(p[0] - S.player.x) + Math.abs(p[1] - S.player.y)
+          };
+        }).sort(function (a, b) { return (b.room - a.room) || (b.dist - a.dist); });
+        var best = scored[0];
+        if (best.room > curRoom || best.dist > curDist) {
+          moveMonster(m, best.p);
+          return true;
+        }
+        return false;
+      }
+      function giveUpChase(m, reason) {
+        m.state = "return";
+        m.chaseTurns = 0;
+        m.rest = false;
+        m.cooldown = MONSTER_COOLDOWN;
+        setMood(m, "giveup", 1700);
+        if (visible(m.x, m.y)) {
+          floater(m.x, m.y, reason === "safe" ? "躲进安全区啦" : reason === "lost" ? "跟丢了…" : "追累了，放弃！", "#cfe8c9");
+        }
+      }
+      /* 被咬/撞上后：野兽被驱散到几格外，短暂不再追，避免连环堵杀 */
+      function disperseMonster(m) {
+        m.state = "return";
+        m.chaseTurns = 0;
+        m.rest = false;
+        m.cooldown = MONSTER_COOLDOWN;
+        setMood(m, "dizzy", 1700);
+        var res = bfs(m.x, m.y, function (x, y) { return !monsterPassable(m, x, y, false); });
+        var cands = [];
+        Object.keys(res.dist).forEach(function (k) {
+          var d = res.dist[k];
+          if (d < 1 || d > 3) return;
+          var parts = k.split(","), x = +parts[0], y = +parts[1];
+          if (moveSealsPlayer(m, x, y)) return;
+          var pd = Math.abs(x - S.player.x) + Math.abs(y - S.player.y);
+          cands.push({ x: x, y: y, score: Math.min(pd, 4) * 10 + d * 2 + Math.random() * 3 });
+        });
+        burst(m.x, m.y, ["#cfe8c9", "#ffffff"], 12);
+        if (cands.length) {
+          cands.sort(function (a, b) { return b.score - a.score; });
+          moveMonster(m, [cands[0].x, cands[0].y], 340);
+        }
+      }
+      function monsterHitPlayer(m, msg) {
+        damage(msg);
+        S.protectTurns = 4;
+        disperseMonster(m);
+        // 其他野兽也先退开几回合，不搞连环堵杀
+        S.monsters.forEach(function (o) {
+          if (o === m) return;
+          if (o.state === "chase") { o.state = "return"; o.chaseTurns = 0; }
+          o.cooldown = Math.max(o.cooldown || 0, 3);
+        });
+      }
+      /* 追击一步（调用前已确认在感知内、未超步数）；返回是否已行动 */
+      function chaseStep(m, path, dist) {
+        var next = path && path[1];
+        if (!next) return;
+        var now = performance.now();
+        var isPlayerCell = next[0] === S.player.x && next[1] === S.player.y;
+        if (isPlayerCell && (now < S.invincibleUntil || S.protectTurns > 0)) {
+          setMood(m, "pant", 800); // 玩家受保护时不扑，停下喘气
+          m.rest = true;
+          return;
+        }
+        if (moveSealsPlayer(m, next[0], next[1])) {
+          setMood(m, "pant", 900); // 再走会把玩家堵死：停步/让开
+          stepAside(m);
+          m.rest = true;
+          return;
+        }
+        moveMonster(m, next);
+        m.rest = true; // 下一回合喘气，玩家能拉开距离
+        if (m.x === S.player.x && m.y === S.player.y) {
+          monsterHitPlayer(m, "野兽抓到你了！");
+        } else if (dist - 1 <= 2 && visible(m.x, m.y)) {
+          SFX.growl();
+          if (!S.warnedMonster) { toast("野兽就在附近，跑几步它就追累了！"); S.warnedMonster = true; }
+        }
+      }
+      /* 回窝/游荡一步：冷却中离玩家太近先退开，平时朝老窝走，到窝后慢慢游荡 */
+      function returnOrWander(m, dist) {
+        var close = dist !== undefined && dist <= 2;
+        if (close) {
+          if (stepAside(m)) return;
+        }
+        if (m.state === "return" || m.cooldown > 0) {
+          if (m.x === m.homeX && m.y === m.homeY) {
+            if (m.cooldown > 0) return; // 冷却期在老窝里歇着，不乱跑堵人
+            m.state = "wander";
+          } else {
+            var res = bfs(m.x, m.y, function (x, y) { return !monsterPassable(m, x, y, false); });
+            var path = pathTo(res, m.x, m.y, m.homeX, m.homeY);
+            if (path && path.length > 1) {
+              if (moveSealsPlayer(m, path[1][0], path[1][1])) stepAside(m);
+              else moveMonster(m, path[1]);
+              return;
+            }
+            if (m.cooldown > 0) return; // 回窝的路被堵住就原地等冷却结束
+            m.state = "wander";
+          }
+        }
+        // 游荡也隔一回合走一步，不突然贴脸
+        if (m.rest) { m.rest = false; return; }
+        var opts = monsterNeighbors(m);
+        if (opts.length) {
+          moveMonster(m, opts[rand(opts.length)]);
+          m.rest = true;
+        }
       }
 
       function monstersTurn() {
         if (S.mode !== "playing") return;
         S.monsters.forEach(function (m) {
           if (S.mode !== "playing") return;
-          var manhattan = Math.abs(m.x - S.player.x) + Math.abs(m.y - S.player.y);
-          var target = null;
-          if (manhattan <= 4) {
-            var res = bfs(m.x, m.y, function (x, y) {
-              if (isWall(x, y)) return true;
-              if (x === EXIT.x && y === EXIT.y) return true;
-              if (S.items[key(x, y)] || S.traps[key(x, y)]) return true;
-              return S.monsters.some(function (o) { return o !== m && o.x === x && o.y === y; });
-            });
-            var path = pathTo(res, m.x, m.y, S.player.x, S.player.y);
-            if (path && path.length > 1) target = path[1];
+          if (!m.state) { // 兜底：旧状态没有 AI 字段时补齐
+            m.homeX = m.x; m.homeY = m.y; m.state = "wander";
+            m.chaseTurns = 0; m.cooldown = 0; m.rest = false; m.mood = ""; m.moodUntil = 0;
           }
-          if (!target) {
-            var opts = [[1,0],[-1,0],[0,1],[0,-1]].map(function (d) { return [m.x + d[0], m.y + d[1]]; })
-              .filter(function (p) {
-                return inBounds(p[0], p[1]) && !isWall(p[0], p[1]) &&
-                  !(p[0] === EXIT.x && p[1] === EXIT.y) &&
-                  !S.items[key(p[0], p[1])] && !S.traps[key(p[0], p[1])] &&
-                  !S.monsters.some(function (o) { return o !== m && o.x === p[0] && o.y === p[1]; }) &&
-                  !(p[0] === S.player.x && p[1] === S.player.y);
-              });
-            if (opts.length) target = opts[rand(opts.length)];
-          }
-          if (!target) return;
-          var prevX = m.x, prevY = m.y;
-          if (target[0] !== m.x) m.face = target[0] > m.x ? 1 : -1;
-          animateTo(m, target[0], target[1], 200);
-          if (m.x === S.player.x && m.y === S.player.y) {
-            damage("野兽抓到你了！");
-            // 野兽退回原地
-            setTimeout(function () { animateTo(m, prevX, prevY, 220); }, 240);
-          } else {
-            var d2 = Math.abs(m.x - S.player.x) + Math.abs(m.y - S.player.y);
-            if (d2 <= 2 && visible(m.x, m.y)) {
-              SFX.growl();
-              if (!S.warnedMonster) { toast("野兽就在附近，小心！"); S.warnedMonster = true; }
+          var res = bfs(m.x, m.y, function (x, y) { return !monsterPassable(m, x, y, true); });
+          var dist = res.dist[key(S.player.x, S.player.y)];
+          var path = dist === undefined ? null : pathTo(res, m.x, m.y, S.player.x, S.player.y);
+
+          if (m.state === "chase") {
+            m.chaseTurns++;
+            var playerSafe = isSafeZone(S.player.x, S.player.y);
+            if (playerSafe || dist === undefined || dist > MONSTER_LOSE || m.chaseTurns > MONSTER_CHASE_TURNS) {
+              giveUpChase(m, playerSafe ? "safe" : (dist === undefined || dist > MONSTER_LOSE) ? "lost" : "tired");
+              returnOrWander(m, dist); // 本回合就开始退开/回窝，冷却从下回合起算
+              return;
             }
+            if (m.rest) { // 喘气回合：野兽不动，玩家走 2 步它走 1 步
+              m.rest = false;
+              setMood(m, "pant", 750);
+              return;
+            }
+            chaseStep(m, path, dist);
+            return;
           }
+
+          if (m.cooldown > 0) {
+            m.cooldown--;
+            returnOrWander(m, dist);
+            return;
+          }
+          if (dist !== undefined && dist > 0 && dist <= MONSTER_SENSE &&
+              performance.now() >= S.invincibleUntil && S.protectTurns <= 0) {
+            m.state = "chase";
+            m.chaseTurns = 1;
+            m.rest = false;
+            setMood(m, "alert", 1000);
+            if (visible(m.x, m.y)) SFX.growl();
+            chaseStep(m, path, dist);
+            return;
+          }
+          returnOrWander(m, dist);
         });
+        if (S.protectTurns > 0) S.protectTurns--;
       }
 
       function useHint() {
@@ -1265,7 +1460,7 @@
           '<div class="howto">' +
             '<div><svg aria-hidden="true"><use href="#i-key"/></svg><span>先找<b>金钥匙</b>，再去右上角开门</span></div>' +
             '<div><svg aria-hidden="true"><use href="#i-gem"/></svg><span>收集金币、宝石和宝箱得分</span></div>' +
-            '<div><svg aria-hidden="true"><use href="#i-wolf"/></svg><span>躲开陷阱和野兽，只有 3 点生命</span></div>' +
+            '<div><svg aria-hidden="true"><use href="#i-wolf"/></svg><span>野兽追几步就会累，出生点与门前金圈是安全区</span></div>' +
             '<div><svg aria-hidden="true"><use href="#i-compass"/></svg><span>迷路点指南针，金光指引方向</span></div>' +
           "</div>" +
           '<div class="btn-row"><button class="btn primary display" id="startBtn">开始冒险</button></div>' +
@@ -1566,6 +1761,14 @@
           ctx.beginPath(); ctx.arc(fx, fy, tile * 0.04, 0, Math.PI * 2); ctx.fill();
         }
 
+        if (isSafeZone(x, y) && !isWall(x, y)) {
+          ctx.fillStyle = "rgba(245, 213, 110, 0.16)";
+          ctx.fillRect(px, py, tile + 1, tile + 1);
+          ctx.strokeStyle = "rgba(245, 213, 110, 0.55)";
+          ctx.lineWidth = Math.max(1.5, tile * 0.035);
+          roundRect(px + tile * 0.07, py + tile * 0.07, tile * 0.86, tile * 0.86, tile * 0.16);
+          ctx.stroke();
+        }
         var wall = S.walls[key(x, y)];
         if (wall === "tree") drawTree(x, y, t);
         else if (wall === "rock") drawRock(x, y);
@@ -1895,12 +2098,48 @@
           ctx.lineTo((f[0] + 0.07) * tile, tile * 0.03);
           ctx.closePath(); ctx.fill();
         });
-        // 发光眼睛
-        ctx.shadowColor = "rgba(255,217,77,0.95)";
+        // 发光眼睛：追击时发红，放弃/游荡时是金黄色
+        var chasing = m.state === "chase";
+        ctx.shadowColor = chasing ? "rgba(255,90,77,0.95)" : "rgba(255,217,77,0.95)";
         ctx.shadowBlur = tile * 0.22;
-        ctx.fillStyle = "#ffd94d";
+        ctx.fillStyle = chasing ? "#ff5a4d" : "#ffd94d";
         ctx.beginPath(); ctx.arc(tile * 0.3, -tile * 0.18, tile * 0.045, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
+        ctx.restore();
+        drawMonsterMood(m, t);
+      }
+
+      function drawMonsterMood(m, t) {
+        var now = performance.now();
+        var symbol = "", color = "#d64541";
+        if (m.mood && now < m.moodUntil) {
+          if (m.mood === "alert") { symbol = "!"; color = "#d64541"; }
+          else if (m.mood === "giveup") { symbol = "?"; color = "#4c6b52"; }
+          else if (m.mood === "dizzy") { symbol = "✦"; color = "#c98a12"; }
+          else if (m.mood === "pant") { symbol = "…"; color = "#4c6b52"; }
+        } else if (m.state === "chase") {
+          symbol = "!"; color = "#d64541";
+        } else if (m.state === "return" || m.cooldown > 0) {
+          symbol = "?"; color = "#4c6b52";
+        }
+        if (!symbol) return;
+        var bx = (m.px + 0.82) * tile;
+        var by = (m.py + 0.08) * tile + Math.sin(t * 4 + m.x) * tile * 0.03;
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 248, 0.94)";
+        ctx.strokeStyle = "rgba(23, 53, 31, 0.25)";
+        ctx.lineWidth = Math.max(1, tile * 0.025);
+        ctx.beginPath(); ctx.arc(bx, by, tile * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx - tile * 0.1, by + tile * 0.12);
+        ctx.lineTo(bx - tile * 0.2, by + tile * 0.26);
+        ctx.lineTo(bx + tile * 0.02, by + tile * 0.15);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = color;
+        ctx.font = "700 " + Math.round(tile * 0.26) + "px 'Noto Sans SC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(symbol, bx, by + tile * 0.015);
         ctx.restore();
       }
 
