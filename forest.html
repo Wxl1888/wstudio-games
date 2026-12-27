@@ -354,15 +354,15 @@
       .save-stats .k { font-size: 12px; font-weight: 500; color: var(--muted); margin-right: 4px; }
       .save-stats .star-on { color: #f0b429; }
       .level-select-label { margin: 13px 0 8px; text-align: left; font-size: 14px; font-weight: 700; }
-      .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
       .level-btn {
-        min-height: 62px; padding: 7px 4px 6px; border-radius: 13px;
+        min-height: 58px; padding: 6px 2px 5px; border-radius: 12px;
         border: 1px solid var(--line); background: var(--panel); color: var(--ink);
         font-family: inherit; cursor: pointer; line-height: 1.25;
         transition: transform 0.12s ease, filter 0.12s ease;
       }
       .level-btn:active { transform: scale(0.95); }
-      .level-btn .lv-num { display: block; font-size: 17px; font-weight: 700; }
+      .level-btn .lv-num { display: block; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
       .level-btn .lv-name { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .level-btn .lv-stars { display: block; font-size: 12px; letter-spacing: 2px; color: rgba(120,140,120,0.45); }
       .level-btn .lv-stars .on { color: #f0b429; }
@@ -401,9 +401,10 @@
         .save-panel .save-head { font-size: 14px; }
         .save-stats { gap: 10px; font-size: 13px; margin-top: 6px; }
         .level-select-label { margin: 11px 0 7px; font-size: 13.5px; }
-        .level-grid { gap: 7px; }
-        .level-btn { min-height: 57px; padding: 6px 3px 5px; border-radius: 12px; }
-        .level-btn .lv-num { font-size: 16px; }
+        .level-grid { gap: 6px; }
+        .level-btn { min-height: 54px; padding: 5px 1px 4px; border-radius: 11px; }
+        .level-btn .lv-num { font-size: 13.5px; }
+        .level-btn .lv-name { font-size: 11px; }
         .reset-btn, .menu-btn { margin-top: 10px; min-height: 36px; font-size: 13px; }
       }
 
@@ -714,7 +715,12 @@
         <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
         <ul class="changelog-list">
           <li>
-            <div class="changelog-meta"><span class="ver-chip">v1.3</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <div class="changelog-meta"><span class="ver-chip">v1.4</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <p class="changelog-title">新增 4 关，共 10 关</p>
+            <p class="changelog-desc">月影沼泽、荆棘峡谷、幽雾松林、森林王座，陷阱和野兽更多、雾更浓、宝箱更丰厚；树和石头更分散，通路更宽敞。老存档进度保留，通关旧 6 关的玩家直接从第 7 关接着玩。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.3</span><span class="date">2026-12-27</span></div>
             <p class="changelog-title">本地存档</p>
             <p class="changelog-desc">自动保存进度、继续游戏与选关：过关后进度存在自己手机里，下次打开接着玩，不用再从第一关开始。</p>
           </li>
@@ -742,13 +748,19 @@
       "use strict";
       /* ================= 配置 ================= */
       var COLS = 9, ROWS = 9;
+      /* 共 10 关。v1.4 起树/石比旧版少约三成且分布更分散（见 genLevel），
+         难度改由陷阱、野兽、迷雾和钥匙距离（keyDist：钥匙离起点的最短步数）递进 */
       var LEVELS = [
-        { name: "迷雾小径", walls: 12, traps: 1, monsters: 0, coins: 4, gems: 1, chests: 0, berries: 1, fog: 2.7, intro: "雾气弥漫的小径，宝物在等你" },
-        { name: "林间溪谷", walls: 16, traps: 2, monsters: 1, coins: 5, gems: 2, chests: 0, berries: 1, fog: 2.6, intro: "小心，野兽在林子里巡逻" },
-        { name: "蘑菇密林", walls: 20, traps: 3, monsters: 1, coins: 6, gems: 2, chests: 1, berries: 1, fog: 2.5, intro: "密林深处藏着一只宝箱" },
-        { name: "野兽领地", walls: 22, traps: 4, monsters: 2, coins: 6, gems: 3, chests: 1, berries: 2, fog: 2.5, intro: "两头野兽守着这片林子" },
-        { name: "古树迷宫", walls: 26, traps: 5, monsters: 2, coins: 7, gems: 3, chests: 1, berries: 2, fog: 2.4, intro: "古树盘根错节，别迷路" },
-        { name: "宝藏之心", walls: 28, traps: 6, monsters: 3, coins: 8, gems: 4, chests: 2, berries: 2, fog: 2.4, intro: "最后一关，森林的心脏就在前方" }
+        { name: "迷雾小径", walls: 8,  traps: 1,  monsters: 0, coins: 4,  gems: 1, chests: 0, berries: 1, fog: 2.7,  keyDist: 6,  intro: "雾气弥漫的小径，宝物在等你" },
+        { name: "林间溪谷", walls: 11, traps: 2,  monsters: 1, coins: 5,  gems: 2, chests: 0, berries: 1, fog: 2.6,  keyDist: 6,  intro: "小心，野兽在林子里巡逻" },
+        { name: "蘑菇密林", walls: 14, traps: 3,  monsters: 1, coins: 6,  gems: 2, chests: 1, berries: 1, fog: 2.5,  keyDist: 7,  intro: "密林深处藏着一只宝箱" },
+        { name: "野兽领地", walls: 15, traps: 4,  monsters: 2, coins: 6,  gems: 3, chests: 1, berries: 2, fog: 2.5,  keyDist: 7,  intro: "两头野兽守着这片林子" },
+        { name: "古树迷宫", walls: 18, traps: 5,  monsters: 2, coins: 7,  gems: 3, chests: 1, berries: 2, fog: 2.4,  keyDist: 8,  intro: "古树盘根错节，别迷路" },
+        { name: "宝藏之心", walls: 19, traps: 6,  monsters: 3, coins: 8,  gems: 4, chests: 2, berries: 2, fog: 2.4,  keyDist: 8,  intro: "三头野兽守着宝藏，穿过去还有更深的林子" },
+        { name: "月影沼泽", walls: 20, traps: 7,  monsters: 3, coins: 8,  gems: 4, chests: 2, berries: 2, fog: 2.3,  keyDist: 9,  intro: "沼泽里陷阱密布，看清脚下再走" },
+        { name: "荆棘峡谷", walls: 21, traps: 8,  monsters: 3, coins: 9,  gems: 4, chests: 2, berries: 3, fog: 2.25, keyDist: 9,  intro: "峡谷雾更浓了，浆果能回血，别省着" },
+        { name: "幽雾松林", walls: 22, traps: 9,  monsters: 4, coins: 9,  gems: 5, chests: 3, berries: 3, fog: 2.15, keyDist: 10, intro: "四头野兽在雾里游荡，宝箱也更多了" },
+        { name: "森林王座", walls: 23, traps: 10, monsters: 4, coins: 10, gems: 5, chests: 3, berries: 3, fog: 2.05, keyDist: 10, intro: "最后一关，森林王座就在浓雾之后" }
       ];
       var VALUES = { coin: 10, gem: 50, chest: 100, berry: 20 };
       /* 野兽玩法（防堵死）：感知范围外不追、追满步数就放弃回窝、
@@ -810,15 +822,20 @@
          存不了时就当新玩家，游戏照常玩、不报错。 */
       var SAVE_KEY = "wstudio-forest-treasure-save-v1";
       function defaultSave() {
-        return { unlocked: 0, completed: false, best: {}, completions: 0, updatedAt: 0 };
+        // levelCount 记录写存档时的关卡总数，扩关时靠它区分新旧存档
+        return { unlocked: 0, completed: false, best: {}, completions: 0, updatedAt: 0, levelCount: LEVELS.length };
       }
       function sanitizeSave(raw) {
         var save = defaultSave();
         if (!raw || typeof raw !== "object") return save;
         var unlocked = Math.floor(Number(raw.unlocked));
         if (isFinite(unlocked)) save.unlocked = Math.max(0, Math.min(LEVELS.length - 1, unlocked));
-        save.completed = raw.completed === true;
+        /* 旧版只有 6 关、存档没有 levelCount：旧 completed 只代表通关了旧 6 关，
+           保留已解锁/星级/分数，并解锁新第 7 关接着打，不能直接算 10 关全通 */
+        var legacySave = !(Math.floor(Number(raw.levelCount)) >= LEVELS.length);
+        save.completed = raw.completed === true && !legacySave;
         if (save.completed) save.unlocked = LEVELS.length - 1;
+        if (legacySave && raw.completed === true && save.unlocked < 6) save.unlocked = 6;
         var completions = Math.floor(Number(raw.completions));
         if (isFinite(completions) && completions > 0) save.completions = completions;
         if (raw.best && typeof raw.best === "object") {
@@ -950,12 +967,47 @@
             var nearExit = Math.abs(x - EXIT.x) + Math.abs(y - EXIT.y) <= 1;
             if (!nearStart && !nearExit) cells.push([x, y]);
           }
-          shuffle(cells);
-          for (var i = 0; i < cfg.walls && i < cells.length; i++) {
-            walls[key(cells[i][0], cells[i][1])] = hash(cells[i][0], cells[i][1], idx * 7 + 3) < 0.22 ? "rock" : "tree";
+          /* 树/石分散布点：洗牌后逐格按「周围已有障碍数」概率接受——
+             孤立格大概率放、贴着已有障碍的格子小概率放、凑 2x2 石堆几乎不放。
+             这样障碍自然散开、偶有两三棵挨着，不再成片堵路，通路宽敞 */
+          var acceptP = [0.65, 0.22, 0.04, 0.005];
+          var placed = 0;
+          for (var pass = 0; pass < 12 && placed < cfg.walls; pass++) {
+            shuffle(cells);
+            for (var ci = 0; ci < cells.length && placed < cfg.walls; ci++) {
+              var cx = cells[ci][0], cy = cells[ci][1];
+              if (walls[key(cx, cy)]) continue;
+              var adj = 0;
+              var orth = [[1,0],[-1,0],[0,1],[0,-1]];
+              for (var oi = 0; oi < 4; oi++) if (walls[key(cx + orth[oi][0], cy + orth[oi][1])]) adj++;
+              var block = 0;
+              var corners = [[0,0],[-1,0],[0,-1],[-1,-1]];
+              for (var bi = 0; bi < 4 && !block; bi++) {
+                var filled = 0;
+                var sq = [[0,0],[1,0],[0,1],[1,1]];
+                for (var si = 0; si < 4; si++) {
+                  var sx = cx + corners[bi][0] + sq[si][0], sy = cy + corners[bi][1] + sq[si][1];
+                  if (!(sx === cx && sy === cy) && walls[key(sx, sy)]) filled++;
+                }
+                if (filled === 3) block = 1;
+              }
+              var prob = acceptP[Math.min(adj, 3)] * (block ? 0.05 : 1);
+              if (pass >= 6) prob = Math.min(1, prob * 2.5); // 后几轮放宽，保证放满
+              if (Math.random() < prob) {
+                walls[key(cx, cy)] = hash(cx, cy, idx * 7 + 3) < 0.22 ? "rock" : "tree";
+                placed++;
+              }
+            }
           }
+          if (placed < cfg.walls) continue;
           var res = bfs(START.x, START.y, function (x, y) { return !!walls[key(x, y)]; });
           if (res.dist[key(EXIT.x, EXIT.y)] === undefined) continue;
+          /* 通路质量：九成以上空地要能走到，不留死胡同孤岛 */
+          var reachable = 0;
+          for (var ry = 0; ry < ROWS; ry++) for (var rx = 0; rx < COLS; rx++) {
+            if (!walls[key(rx, ry)] && res.dist[key(rx, ry)] !== undefined) reachable++;
+          }
+          if (reachable < (COLS * ROWS - cfg.walls) * 0.9) continue;
 
           var free = [];
           for (var fy = 0; fy < ROWS; fy++) for (var fx = 0; fx < COLS; fx++) {
@@ -978,9 +1030,25 @@
             used[key(c.x, c.y)] = true;
             return c;
           }
-          // 钥匙：离起点够远，但不要贴着大门
-          var keyCell = take(6) || take(4);
-          if (!keyCell) continue;
+          /* 钥匙：离起点至少 keyDist 步、离大门至少 4 步不贴门，且整条
+             「起点→钥匙→大门」路线够长（越往后越长），障碍变疏也不太简单。
+             free 里的格子都从起点可达，再用大门出发的 BFS 验钥匙到门可达 */
+          var exitRes = bfs(EXIT.x, EXIT.y, function (x, y) { return !!walls[key(x, y)]; });
+          var minRoute = 16 + Math.floor(idx * 0.8);
+          var keyCands = free.filter(function (c) {
+            var toExit = exitRes.dist[key(c.x, c.y)];
+            return c.d >= (cfg.keyDist || 6) && toExit !== undefined && toExit >= 4 &&
+              c.d + toExit >= minRoute;
+          });
+          if (!keyCands.length) {
+            keyCands = free.filter(function (c) {
+              var toExit = exitRes.dist[key(c.x, c.y)];
+              return c.d >= 6 && toExit !== undefined && toExit >= 4;
+            });
+          }
+          if (!keyCands.length) continue;
+          var keyCell = keyCands[rand(keyCands.length)];
+          used[key(keyCell.x, keyCell.y)] = true;
           var items = {};
           items[key(keyCell.x, keyCell.y)] = "key";
           var ok = true;
@@ -1003,7 +1071,10 @@
           if (!ok) continue;
           var monsters = [];
           for (var m = 0; m < cfg.monsters; m++) {
-            var notSafe = function (c) { return !isSafeZone(c.x, c.y); };
+            var notSafe = function (c) {
+              return !isSafeZone(c.x, c.y) &&
+                Math.abs(c.x - keyCell.x) + Math.abs(c.y - keyCell.y) > 1;
+            };
             var mc = take(6, undefined, notSafe) || take(4, undefined, notSafe);
             if (!mc) { ok = false; break; }
             monsters.push({
@@ -1735,7 +1806,7 @@
             '<div class="save-panel">' +
               '<div class="save-head"><span class="save-badge">我的存档</span><span>' +
                 (SAVE.completed
-                  ? "已通关全部 6 关，太厉害了！"
+                  ? "已通关全部 " + LEVELS.length + " 关，太厉害了！"
                   : "已解锁到第 " + (SAVE.unlocked + 1) + " 关「" + LEVELS[SAVE.unlocked].name + "」") +
               "</span></div>" +
               '<div class="save-stats">' +
@@ -1794,19 +1865,19 @@
         }
         showOverlay(
           '<h1 class="display">森林寻宝闯关</h1>' +
-          '<p class="sub">迷雾森林藏着宝藏，也藏着陷阱和野兽，共 6 关，背景音乐陪你一起冒险。</p>' +
+          '<p class="sub">迷雾森林藏着宝藏，也藏着陷阱和野兽，共 ' + LEVELS.length + ' 关，背景音乐陪你一起冒险。</p>' +
           saveHtml +
           howtoHtml +
           '<div class="btn-row"><button class="btn primary display" id="startBtn">' +
             (progress
-              ? (SAVE.completed ? "再玩第 6 关" : "继续游戏 · 第 " + (continueIdx + 1) + " 关")
+              ? (SAVE.completed ? "再玩第 " + LEVELS.length + " 关" : "继续游戏 · 第 " + (continueIdx + 1) + " 关")
               : "开始冒险") +
           "</button></div>" +
           '<p class="level-select-label">选关' + (progress ? "（点已解锁的关卡直接玩）" : "") + "</p>" +
           '<div class="level-grid">' + levelGrid + "</div>" +
           '<div class="menu-links">' +
             '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
-              '<span class="ver-chip">v1.3</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+              '<span class="ver-chip">v1.4</span><span>更新日志</span><span aria-hidden="true">›</span>' +
             "</button>" +
             (progress && !confirmReset
               ? '<button class="reset-btn" id="resetBtn">清除存档重新开始</button>'
@@ -1887,7 +1958,7 @@
         if (isLast) {
           showOverlay(
             '<h2 class="display">森林宝藏到手啦！</h2>' + starHtml +
-            '<p class="sub">你穿过了整片迷雾森林，6 关全部通关。' + savedNote + "</p>" +
+            '<p class="sub">你穿过了整片迷雾森林，' + LEVELS.length + ' 关全部通关。' + savedNote + "</p>" +
             statCells([
               [S.score, "总分数"],
               [S.totalTreasure + " / " + S.totalTreasureAll, "收集宝物"],
