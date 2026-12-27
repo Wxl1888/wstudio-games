@@ -157,6 +157,71 @@
     touch-action: manipulation;
   }
   .big-btn:active { transform: translateY(2px); }
+  /* ---------- 更新日志 ---------- */
+  .changelog-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    min-height: 34px; padding: 6px 14px;
+    border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .06em;
+    color: #ffe9a8;
+    background: rgba(255, 201, 77, .12);
+    border: 1px solid rgba(255, 201, 77, .55);
+    touch-action: manipulation;
+  }
+  .changelog-btn:active { transform: translateY(1px); }
+  .changelog-btn span {
+    padding: 1px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; letter-spacing: .03em;
+    color: #5a3603; background: linear-gradient(180deg, #ffe9a8, #ffb52e);
+  }
+  .changelog-overlay { z-index: 5; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .72); }
+  .changelog-card {
+    width: min(340px, 100%); max-height: 100%;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 18px 18px 16px;
+    border-radius: 20px; text-align: left;
+    background: linear-gradient(180deg, #2a3268, #1e2450);
+    border: 1px solid rgba(255, 201, 77, .45);
+    box-shadow: 0 22px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
+    overflow: hidden;
+  }
+  .changelog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
+  .changelog-head h2 {
+    margin: 0; font-size: 21px; letter-spacing: .08em; color: #ffe9a8;
+  }
+  .changelog-x {
+    flex: 0 0 auto; width: 32px; height: 32px; padding: 0;
+    display: grid; place-items: center;
+    border-radius: 50%; cursor: pointer;
+    font: inherit; font-size: 20px; line-height: 1; color: #eef1ff;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25);
+    touch-action: manipulation;
+  }
+  .changelog-x:active { transform: translateY(1px); }
+  .changelog-list {
+    display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto; min-height: 0;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  .changelog-item {
+    padding: 11px 13px; border-radius: 14px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.14);
+  }
+  .changelog-item.latest { border-color: rgba(255, 201, 77, .55); background: rgba(255, 201, 77, .09); }
+  .changelog-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .changelog-meta b { font-size: 15px; color: #ffe9a8; font-variant-numeric: tabular-nums; }
+  .changelog-meta time { font-size: 12px; color: #b9c3f2; font-variant-numeric: tabular-nums; }
+  .changelog-meta .new {
+    padding: 1px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 800; color: #5a3603;
+    background: linear-gradient(180deg, #ffe9a8, #ffb52e);
+  }
+  .changelog-item p {
+    margin: 6px 0 0; max-width: none;
+    font-size: 13.5px; line-height: 1.6; color: #eef1ff;
+  }
+  .changelog-close-btn { flex: 0 0 auto; align-self: center; min-height: 44px; padding: 8px 34px; font-size: 16px; }
   /* ---------- 控制按钮 ---------- */
   .controls { flex: 0 0 auto; display: flex; flex-wrap: nowrap; gap: 7px; width: 100%; }
   .controls button {
@@ -270,7 +335,28 @@
       <h1>星果合成<br>大作战</h1>
       <p>拖动选位置，<b>松手掉落</b>星果。两个相同的碰到一起，就会合成更大的星果！一路合到 <b>黄金星果王</b>，别让果堆冲过红线哦。</p>
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
+      <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.1</span></button>
       <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格</p>
+    </div>
+
+    <div class="overlay changelog-overlay" id="changelogOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
+      <div class="changelog-card">
+        <div class="changelog-head">
+          <h2 id="changelogTitle">更新日志</h2>
+          <button class="changelog-x" id="changelogCloseBtn" type="button" aria-label="关闭更新日志">×</button>
+        </div>
+        <div class="changelog-list">
+          <article class="changelog-item latest">
+            <div class="changelog-meta"><b>v1.1</b><time datetime="2026-12-27">2026-12-27</time><span class="new">最新</span></div>
+            <p>全屏一屏适配，底部按钮图鉴不再被遮挡。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.0</b><time datetime="2026-12-27">2026-12-27</time></div>
+            <p>正式发布：11 级星果合成、连锁加倍、背景音乐。</p>
+          </article>
+        </div>
+        <button class="big-btn changelog-close-btn" id="changelogOkBtn" type="button">知道了</button>
+      </div>
     </div>
 
     <div class="overlay" id="overOverlay" hidden>
@@ -358,7 +444,7 @@ var bgStars = [];
 })();
 
 var el = {};
-["score", "best", "combo", "comboBox", "nextName", "startOverlay", "overOverlay", "pauseOverlay",
+["score", "best", "combo", "comboBox", "nextName", "startOverlay", "overOverlay", "pauseOverlay", "changelogOverlay",
  "finalScore", "overDetail", "musicBtn", "sfxBtn", "pauseBtn"].forEach(function (id) { el[id] = document.getElementById(id); });
 
 /* 进化图鉴 */
@@ -596,6 +682,7 @@ function startGame() {
   el.startOverlay.hidden = true;
   el.overOverlay.hidden = true;
   el.pauseOverlay.hidden = true;
+  el.changelogOverlay.hidden = true;
   el.pauseBtn.textContent = "暂停";
   startMusic();
   sfx("click");
@@ -1066,6 +1153,18 @@ function togglePause() {
     lastTime = performance.now();
   }
 }
+/* 更新日志面板：开始界面打开，可关闭（× / 知道了 / 点面板外 / Esc） */
+function openChangelog() { el.changelogOverlay.hidden = false; }
+function closeChangelog() { el.changelogOverlay.hidden = true; }
+document.getElementById("changelogBtn").addEventListener("click", openChangelog);
+document.getElementById("changelogCloseBtn").addEventListener("click", closeChangelog);
+document.getElementById("changelogOkBtn").addEventListener("click", closeChangelog);
+el.changelogOverlay.addEventListener("click", function (e) {
+  if (e.target === el.changelogOverlay) closeChangelog();
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !el.changelogOverlay.hidden) closeChangelog();
+});
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
 document.getElementById("resumeBtn").addEventListener("click", togglePause);

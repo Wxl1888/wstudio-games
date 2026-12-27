@@ -261,6 +261,80 @@
       }
       .btn.primary:hover { filter: brightness(1.06); }
 
+      /* 更新日志入口与面板 */
+      .changelog-btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        margin-top: 12px; min-height: 38px; padding: 6px 16px;
+        border-radius: 999px; border: 1px solid rgba(201,138,18,0.55);
+        background: var(--panel); color: var(--ink);
+        font-family: inherit; font-size: 14px; font-weight: 700;
+        cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease;
+      }
+      .changelog-btn:active { transform: scale(0.95); }
+      .changelog-btn .ver-chip {
+        padding: 1px 8px; border-radius: 999px;
+        background: linear-gradient(180deg, #f5d76e, #e8b64c); color: #6b4a08;
+        font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+      }
+      .changelog-overlay {
+        position: fixed; inset: 0; z-index: 60;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(6, 22, 12, 0.62);
+        backdrop-filter: blur(3px);
+        opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+        padding:
+          max(14px, env(safe-area-inset-top, 0px)) 16px
+          calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 14px);
+      }
+      .changelog-overlay.show { opacity: 1; pointer-events: auto; }
+      .changelog-card {
+        position: relative;
+        width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto;
+        overscroll-behavior: contain;
+        background: var(--panel-solid); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 20px;
+        padding: 20px 20px 16px;
+        box-shadow: 0 22px 50px rgba(0,0,0,0.4);
+        transform: translateY(10px) scale(0.97); transition: transform 0.25s ease;
+      }
+      .changelog-overlay.show .changelog-card { transform: none; }
+      .changelog-card h2 { margin: 0 36px 2px 0; font-size: 26px; line-height: 1.2; text-align: left; }
+      .changelog-card .changelog-sub { margin: 0 0 6px; color: var(--muted); font-size: 13px; text-align: left; }
+      .changelog-close {
+        position: absolute; top: 12px; right: 12px;
+        width: 36px; height: 36px; border-radius: 50%;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font-family: inherit; font-size: 17px; line-height: 1; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .changelog-close:active { transform: scale(0.92); }
+      .changelog-list { margin: 0; padding: 0; list-style: none; text-align: left; }
+      .changelog-list li { padding: 11px 0; border-top: 1px solid var(--line); }
+      .changelog-list li:first-child { border-top: none; }
+      .changelog-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+      .changelog-meta .ver-chip {
+        padding: 1px 9px; border-radius: 999px;
+        background: linear-gradient(180deg, #4cb96a, #2e7d46); color: #fff;
+        font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+      }
+      .changelog-meta .date { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .changelog-meta .latest {
+        padding: 1px 8px; border-radius: 999px;
+        background: rgba(214,69,65,0.14); color: var(--danger);
+        font-size: 12px; font-weight: 700;
+      }
+      .changelog-title { margin: 0 0 2px; font-size: 15.5px; font-weight: 700; line-height: 1.4; }
+      .changelog-desc { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
+      .changelog-card .btn-row { margin-top: 6px; }
+      @media (max-width: 560px) {
+        .changelog-btn { margin-top: 10px; min-height: 36px; font-size: 13.5px; }
+        .changelog-overlay { padding: 10px; }
+        .changelog-card { padding: 16px 16px 12px; border-radius: 16px; }
+        .changelog-card h2 { font-size: 23px; }
+        .changelog-list li { padding: 9px 0; }
+        .changelog-desc { font-size: 13.5px; line-height: 1.55; }
+      }
+
       /* treasure progress */
       .progress-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-weight: 700; }
       .progress-track {
@@ -559,6 +633,33 @@
         </div>
       </div>
     </main>
+
+    <!-- 更新日志面板：新版本往列表最上面加一条即可 -->
+    <div class="changelog-overlay" id="changelogOverlay" aria-hidden="true">
+      <div class="changelog-card" role="dialog" aria-modal="true" aria-labelledby="changelogHeading">
+        <button class="changelog-close" id="changelogCloseBtn" aria-label="关闭更新日志">✕</button>
+        <h2 class="display" id="changelogHeading">更新日志</h2>
+        <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
+        <ul class="changelog-list">
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.2</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <p class="changelog-title">野兽玩法优化</p>
+            <p class="changelog-desc">感知范围追击、追累放弃、速度减半、出生点与门前安全区、咬后驱散不再堵人。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.1</span><span class="date">2026-12-27</span></div>
+            <p class="changelog-title">全屏一屏适配</p>
+            <p class="changelog-desc">方向键不再被遮挡；连点方向键不再放大页面。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.0</span><span class="date">2026-12-27</span></div>
+            <p class="changelog-title">正式发布</p>
+            <p class="changelog-desc">6 关迷雾森林、找钥匙开门、背景音乐。</p>
+          </li>
+        </ul>
+        <div class="btn-row"><button class="btn primary display" id="changelogOkBtn">知道了</button></div>
+      </div>
+    </div>
 
     <script>
       "use strict";
@@ -1464,10 +1565,45 @@
             '<div><svg aria-hidden="true"><use href="#i-compass"/></svg><span>迷路点指南针，金光指引方向</span></div>' +
           "</div>" +
           '<div class="btn-row"><button class="btn primary display" id="startBtn">开始冒险</button></div>' +
+          '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
+            '<span class="ver-chip">v1.2</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+          "</button>" +
           '<p class="game-declaration">W 工作室出品 · 本小游戏最终解释权与归属权归 W 工作室所有</p>'
         );
         bindBtn("startBtn", function () { startLevel(0, false); });
+        var changelogBtn = $("changelogBtn");
+        if (changelogBtn) changelogBtn.addEventListener("click", openChangelog);
       }
+
+      /* 更新日志面板：点入口弹出，✕ / 知道了 / 点空白 / Esc 关闭，不影响开始游戏 */
+      function openChangelog() {
+        var overlay = $("changelogOverlay");
+        if (!overlay) return;
+        overlay.classList.add("show");
+        overlay.setAttribute("aria-hidden", "false");
+        var closeBtn = $("changelogCloseBtn");
+        if (closeBtn) closeBtn.focus();
+      }
+      function closeChangelog() {
+        var overlay = $("changelogOverlay");
+        if (!overlay || !overlay.classList.contains("show")) return;
+        overlay.classList.remove("show");
+        overlay.setAttribute("aria-hidden", "true");
+        var changelogBtn = $("changelogBtn");
+        if (changelogBtn) changelogBtn.focus();
+      }
+      (function changelog() {
+        var overlay = $("changelogOverlay");
+        if (!overlay) return;
+        $("changelogCloseBtn").addEventListener("click", closeChangelog);
+        $("changelogOkBtn").addEventListener("click", closeChangelog);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) closeChangelog();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeChangelog();
+        });
+      })();
 
       function levelComplete() {
         var gained = S.score - S.scoreAtLevelStart;
