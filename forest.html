@@ -335,6 +335,78 @@
         .changelog-desc { font-size: 13.5px; line-height: 1.55; }
       }
 
+      /* 存档界面：进度面板 + 选关 */
+      .save-panel {
+        text-align: left; margin: 0 0 13px; padding: 12px 14px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      }
+      .save-panel .save-head {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        font-size: 15px; font-weight: 700; line-height: 1.4;
+      }
+      .save-panel .save-badge {
+        padding: 1px 9px; border-radius: 999px;
+        background: linear-gradient(180deg, #f5d76e, #e8b64c); color: #6b4a08;
+        font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      }
+      .save-panel .save-sub { margin: 3px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+      .save-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .save-stats .k { font-size: 12px; font-weight: 500; color: var(--muted); margin-right: 4px; }
+      .save-stats .star-on { color: #f0b429; }
+      .level-select-label { margin: 13px 0 8px; text-align: left; font-size: 14px; font-weight: 700; }
+      .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .level-btn {
+        min-height: 62px; padding: 7px 4px 6px; border-radius: 13px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font-family: inherit; cursor: pointer; line-height: 1.25;
+        transition: transform 0.12s ease, filter 0.12s ease;
+      }
+      .level-btn:active { transform: scale(0.95); }
+      .level-btn .lv-num { display: block; font-size: 17px; font-weight: 700; }
+      .level-btn .lv-name { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .level-btn .lv-stars { display: block; font-size: 12px; letter-spacing: 2px; color: rgba(120,140,120,0.45); }
+      .level-btn .lv-stars .on { color: #f0b429; }
+      .level-btn.current { border-color: rgba(46,125,70,0.65); box-shadow: 0 0 0 3px rgba(76,185,106,0.25); }
+      .level-btn.locked { opacity: 0.48; cursor: not-allowed; filter: grayscale(0.6); }
+      .level-btn.locked:active { transform: none; }
+      .menu-links { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+      .reset-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        margin-top: 12px; min-height: 38px; padding: 6px 14px;
+        border-radius: 999px; border: 1px solid var(--line);
+        background: transparent; color: var(--muted);
+        font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      }
+      .reset-btn:active { transform: scale(0.95); }
+      .reset-confirm {
+        margin-top: 12px; padding: 11px 12px; border-radius: 13px;
+        border: 1px solid rgba(214,69,65,0.5); background: rgba(214,69,65,0.08);
+        font-size: 13.5px; line-height: 1.55;
+      }
+      .reset-confirm p { margin: 0 0 9px; }
+      .reset-confirm .btn { min-height: 42px; padding: 7px 20px; font-size: 15px; }
+      .btn.danger {
+        background: linear-gradient(180deg, #e05a56, #c73e3a); color: #fff; border-color: transparent;
+        box-shadow: 0 6px 16px rgba(214,69,65,0.35);
+      }
+      .menu-btn {
+        margin-top: 11px; min-height: 38px; padding: 6px 16px;
+        border-radius: 999px; border: 1px solid var(--line);
+        background: transparent; color: var(--muted);
+        font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      }
+      .menu-btn:active { transform: scale(0.95); }
+      @media (max-width: 560px) {
+        .save-panel { padding: 10px 12px; margin-bottom: 11px; }
+        .save-panel .save-head { font-size: 14px; }
+        .save-stats { gap: 10px; font-size: 13px; margin-top: 6px; }
+        .level-select-label { margin: 11px 0 7px; font-size: 13.5px; }
+        .level-grid { gap: 7px; }
+        .level-btn { min-height: 57px; padding: 6px 3px 5px; border-radius: 12px; }
+        .level-btn .lv-num { font-size: 16px; }
+        .reset-btn, .menu-btn { margin-top: 10px; min-height: 36px; font-size: 13px; }
+      }
+
       /* treasure progress */
       .progress-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-weight: 700; }
       .progress-track {
@@ -642,7 +714,12 @@
         <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
         <ul class="changelog-list">
           <li>
-            <div class="changelog-meta"><span class="ver-chip">v1.2</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <div class="changelog-meta"><span class="ver-chip">v1.3</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <p class="changelog-title">本地存档</p>
+            <p class="changelog-desc">自动保存进度、继续游戏与选关：过关后进度存在自己手机里，下次打开接着玩，不用再从第一关开始。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.2</span><span class="date">2026-12-27</span></div>
             <p class="changelog-title">野兽玩法优化</p>
             <p class="changelog-desc">感知范围追击、追累放弃、速度减半、出生点与门前安全区、咬后驱散不再堵人。</p>
           </li>
@@ -725,6 +802,93 @@
       }
       var particles = [];
       var floaters = [];
+
+      /* ================= 本地存档 =================
+         进度存在玩家自己手机的浏览器里（localStorage），
+         每个玩家打开链接看到的都是自己的存档；
+         微信内置浏览器一般可用，读写都加 try/catch，
+         存不了时就当新玩家，游戏照常玩、不报错。 */
+      var SAVE_KEY = "wstudio-forest-treasure-save-v1";
+      function defaultSave() {
+        return { unlocked: 0, completed: false, best: {}, completions: 0, updatedAt: 0 };
+      }
+      function sanitizeSave(raw) {
+        var save = defaultSave();
+        if (!raw || typeof raw !== "object") return save;
+        var unlocked = Math.floor(Number(raw.unlocked));
+        if (isFinite(unlocked)) save.unlocked = Math.max(0, Math.min(LEVELS.length - 1, unlocked));
+        save.completed = raw.completed === true;
+        if (save.completed) save.unlocked = LEVELS.length - 1;
+        var completions = Math.floor(Number(raw.completions));
+        if (isFinite(completions) && completions > 0) save.completions = completions;
+        if (raw.best && typeof raw.best === "object") {
+          for (var i = 0; i < LEVELS.length; i++) {
+            var b = raw.best[i] || raw.best[String(i)];
+            if (!b || typeof b !== "object") continue;
+            var stars = Math.max(0, Math.min(3, Math.floor(Number(b.stars)) || 0));
+            if (!stars) continue;
+            save.best[i] = {
+              stars: stars,
+              score: Math.max(0, Math.floor(Number(b.score)) || 0),
+              treasure: Math.max(0, Math.floor(Number(b.treasure)) || 0),
+              treasureTotal: Math.max(0, Math.floor(Number(b.treasureTotal)) || 0)
+            };
+            // 过了这一关，下一关至少是解锁状态（防旧存档数据不一致）
+            if (i < LEVELS.length - 1 && save.unlocked < i + 1) save.unlocked = i + 1;
+            if (i === LEVELS.length - 1) save.completed = true;
+          }
+        }
+        return save;
+      }
+      function loadSave() {
+        try {
+          var text = window.localStorage.getItem(SAVE_KEY);
+          if (!text) return defaultSave();
+          return sanitizeSave(JSON.parse(text));
+        } catch (e) {
+          return defaultSave();
+        }
+      }
+      var SAVE = loadSave();
+      function persistSave() {
+        SAVE.updatedAt = Date.now();
+        try {
+          window.localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      function hasProgress() {
+        return SAVE.completed || SAVE.unlocked > 0 || Object.keys(SAVE.best).length > 0;
+      }
+      function saveTotals() {
+        var stars = 0, score = 0, treasure = 0, treasureTotal = 0;
+        Object.keys(SAVE.best).forEach(function (k) {
+          var b = SAVE.best[k];
+          stars += b.stars; score += b.score;
+          treasure += b.treasure; treasureTotal += b.treasureTotal;
+        });
+        return { stars: stars, score: score, treasure: treasure, treasureTotal: treasureTotal };
+      }
+      /* 过关即写入：解锁下一关，并保留每关最佳星级/分数/宝物 */
+      function recordLevelComplete(idx, stars, gained) {
+        var prev = SAVE.best[idx] || { stars: 0, score: 0, treasure: 0, treasureTotal: 0 };
+        SAVE.best[idx] = {
+          stars: Math.max(prev.stars, stars),
+          score: Math.max(prev.score, gained),
+          treasure: Math.max(prev.treasure, S.treasureGot),
+          treasureTotal: Math.max(prev.treasureTotal, S.treasureTotal)
+        };
+        if (idx >= LEVELS.length - 1) { SAVE.completed = true; SAVE.unlocked = LEVELS.length - 1; }
+        else if (SAVE.unlocked < idx + 1) SAVE.unlocked = idx + 1;
+        SAVE.completions++;
+        return persistSave();
+      }
+      function clearSave() {
+        SAVE = defaultSave();
+        try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* 存不了也无妨 */ }
+      }
 
       function key(x, y) { return x + "," + y; }
       function inBounds(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
@@ -1553,26 +1717,122 @@
         }).join("") + "</div>";
       }
 
-      function showStart() {
+      function starRow(stars) {
+        return [1, 2, 3].map(function (i) {
+          return '<span class="' + (i <= stars ? "on" : "") + '">★</span>';
+        }).join("");
+      }
+
+      /* 存档界面：打开链接先看到自己的进度——继续游戏、选关、清档 */
+      function showStart(confirmReset) {
         S.mode = "menu";
-        showOverlay(
-          '<h1 class="display">森林寻宝闯关</h1>' +
-          '<p class="sub">迷雾森林藏着宝藏，也藏着陷阱和野兽，共 6 关，背景音乐陪你一起冒险。</p>' +
+        var progress = hasProgress();
+        var totals = saveTotals();
+        var continueIdx = SAVE.unlocked;
+        var saveHtml;
+        if (progress) {
+          saveHtml =
+            '<div class="save-panel">' +
+              '<div class="save-head"><span class="save-badge">我的存档</span><span>' +
+                (SAVE.completed
+                  ? "已通关全部 6 关，太厉害了！"
+                  : "已解锁到第 " + (SAVE.unlocked + 1) + " 关「" + LEVELS[SAVE.unlocked].name + "」") +
+              "</span></div>" +
+              '<div class="save-stats">' +
+                '<span><span class="k">星星</span><span class="star-on">★</span> ' + totals.stars + " / " + (LEVELS.length * 3) + "</span>" +
+                '<span><span class="k">最佳总分</span>' + totals.score + "</span>" +
+                (totals.treasureTotal
+                  ? '<span><span class="k">宝物</span>' + totals.treasure + " / " + totals.treasureTotal + "</span>"
+                  : "") +
+              "</div>" +
+              '<p class="save-sub">进度自动存在这台手机里，下次打开接着玩。</p>' +
+            "</div>";
+        } else {
+          saveHtml =
+            '<div class="save-panel">' +
+              '<div class="save-head"><span class="save-badge">我的存档</span><span>还没有存档</span></div>' +
+              '<p class="save-sub">过关后自动保存到这台手机，下次打开就能从解锁的关卡接着玩。</p>' +
+            "</div>";
+        }
+        var howtoHtml = progress ? "" :
           '<div class="howto">' +
             '<div><svg aria-hidden="true"><use href="#i-key"/></svg><span>先找<b>金钥匙</b>，再去右上角开门</span></div>' +
             '<div><svg aria-hidden="true"><use href="#i-gem"/></svg><span>收集金币、宝石和宝箱得分</span></div>' +
             '<div><svg aria-hidden="true"><use href="#i-wolf"/></svg><span>野兽追几步就会累，出生点与门前金圈是安全区</span></div>' +
             '<div><svg aria-hidden="true"><use href="#i-compass"/></svg><span>迷路点指南针，金光指引方向</span></div>' +
+          "</div>";
+        var levelGrid = LEVELS.map(function (cfg, i) {
+          var locked = i > SAVE.unlocked;
+          var best = SAVE.best[i];
+          var label = locked
+            ? "第 " + (i + 1) + " 关「" + cfg.name + "」未解锁，先通过上一关"
+            : "玩第 " + (i + 1) + " 关「" + cfg.name + "」" +
+              (best ? "，最佳 " + best.stars + " 星 " + best.score + " 分" : "");
+          return '<button class="level-btn' + (locked ? " locked" : "") +
+            (progress && i === continueIdx ? " current" : "") + '"' +
+            ' data-level="' + i + '"' + (locked ? " disabled" : "") +
+            ' aria-label="' + label + '">' +
+            '<span class="lv-num">' +
+              (locked
+                ? '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/></svg> '
+                : "") +
+              "第 " + (i + 1) + " 关</span>" +
+            '<span class="lv-name">' + cfg.name + "</span>" +
+            '<span class="lv-stars" aria-hidden="true">' + starRow(best ? best.stars : 0) + "</span>" +
+          "</button>";
+        }).join("");
+        var resetHtml = "";
+        if (progress && confirmReset) {
+          resetHtml =
+            '<div class="reset-confirm" role="alertdialog" aria-label="确认清除存档">' +
+              "<p>确定要清除存档重新开始吗？<br>已解锁关卡、星级和分数都会消失，没法恢复。</p>" +
+              '<div class="btn-row">' +
+                '<button class="btn" id="resetCancelBtn">先不删</button>' +
+                '<button class="btn danger" id="resetConfirmBtn">确定清除</button>' +
+              "</div>" +
+            "</div>";
+        }
+        showOverlay(
+          '<h1 class="display">森林寻宝闯关</h1>' +
+          '<p class="sub">迷雾森林藏着宝藏，也藏着陷阱和野兽，共 6 关，背景音乐陪你一起冒险。</p>' +
+          saveHtml +
+          howtoHtml +
+          '<div class="btn-row"><button class="btn primary display" id="startBtn">' +
+            (progress
+              ? (SAVE.completed ? "再玩第 6 关" : "继续游戏 · 第 " + (continueIdx + 1) + " 关")
+              : "开始冒险") +
+          "</button></div>" +
+          '<p class="level-select-label">选关' + (progress ? "（点已解锁的关卡直接玩）" : "") + "</p>" +
+          '<div class="level-grid">' + levelGrid + "</div>" +
+          '<div class="menu-links">' +
+            '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
+              '<span class="ver-chip">v1.3</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+            "</button>" +
+            (progress && !confirmReset
+              ? '<button class="reset-btn" id="resetBtn">清除存档重新开始</button>'
+              : "") +
           "</div>" +
-          '<div class="btn-row"><button class="btn primary display" id="startBtn">开始冒险</button></div>' +
-          '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
-            '<span class="ver-chip">v1.2</span><span>更新日志</span><span aria-hidden="true">›</span>' +
-          "</button>" +
+          resetHtml +
           '<p class="game-declaration">W 工作室出品 · 本小游戏最终解释权与归属权归 W 工作室所有</p>'
         );
-        bindBtn("startBtn", function () { startLevel(0, false); });
+        bindBtn("startBtn", function () { startLevel(progress ? continueIdx : 0, false); });
+        document.querySelectorAll(".level-btn[data-level]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var idx = Number(btn.getAttribute("data-level"));
+            if (idx > SAVE.unlocked) return;
+            ensureAudio();
+            startLevel(idx, false);
+          });
+        });
         var changelogBtn = $("changelogBtn");
         if (changelogBtn) changelogBtn.addEventListener("click", openChangelog);
+        bindBtn("resetBtn", function () { showStart(true); });
+        bindBtn("resetCancelBtn", function () { showStart(false); });
+        bindBtn("resetConfirmBtn", function () {
+          clearSave();
+          showStart(false);
+          toast("存档已清除，从第一关重新开始");
+        });
       }
 
       /* 更新日志面板：点入口弹出，✕ / 知道了 / 点空白 / Esc 关闭，不影响开始游戏 */
@@ -1612,6 +1872,13 @@
         S.totalTime += S.seconds;
         S.totalTreasure += S.treasureGot;
         S.totalTreasureAll += S.treasureTotal;
+        /* 过关即存档：关掉链接再打开也能接着玩 */
+        var saved = recordLevelComplete(S.level, stars, gained);
+        var savedNote = saved
+          ? (S.level >= LEVELS.length - 1
+              ? "<br>已自动存档，全部关卡都解锁啦。"
+              : "<br>已自动存档，第 " + (S.level + 2) + " 关已解锁，下次打开接着玩。")
+          : "";
         var isLast = S.level >= LEVELS.length - 1;
         var starHtml = '<div class="stars">' +
           [1, 2, 3].map(function (i) {
@@ -1620,20 +1887,22 @@
         if (isLast) {
           showOverlay(
             '<h2 class="display">森林宝藏到手啦！</h2>' + starHtml +
-            '<p class="sub">你穿过了整片迷雾森林，6 关全部通关。</p>' +
+            '<p class="sub">你穿过了整片迷雾森林，6 关全部通关。' + savedNote + "</p>" +
             statCells([
               [S.score, "总分数"],
               [S.totalTreasure + " / " + S.totalTreasureAll, "收集宝物"],
               [fmtTime(S.totalTime), "总用时"],
               [stars + " 星", "本关评价"]
             ]) +
-            '<div class="btn-row"><button class="btn primary display" id="againBtn">再玩一次</button></div>'
+            '<div class="btn-row"><button class="btn primary display" id="againBtn">再玩一次</button></div>' +
+            '<button class="menu-btn" id="menuBtn">回存档界面选关</button>'
           );
           bindBtn("againBtn", function () { startLevel(0, false); });
+          bindBtn("menuBtn", function () { showStart(false); });
         } else {
           showOverlay(
             '<h2 class="display">第 ' + (S.level + 1) + ' 关通过！</h2>' + starHtml +
-            '<p class="sub">' + (stars === 3 ? "完美！宝物拿满，还毫发无伤。" : stars === 2 ? "干得漂亮，继续深入森林吧。" : "成功脱身，下一关更刺激。") + "</p>" +
+            '<p class="sub">' + (stars === 3 ? "完美！宝物拿满，还毫发无伤。" : stars === 2 ? "干得漂亮，继续深入森林吧。" : "成功脱身，下一关更刺激。") + savedNote + "</p>" +
             statCells([
               ["+" + gained, "本关得分"],
               [S.treasureGot + " / " + S.treasureTotal, "收集宝物"],
@@ -1643,9 +1912,11 @@
             '<div class="btn-row">' +
               '<button class="btn" id="replayBtn">重玩本关</button>' +
               '<button class="btn primary display" id="nextBtn">下一关</button>' +
-            "</div>"
+            "</div>" +
+            '<button class="menu-btn" id="menuBtn">回存档界面选关</button>'
           );
           bindBtn("nextBtn", function () { startLevel(S.level + 1, true); });
+          bindBtn("menuBtn", function () { showStart(false); });
           bindBtn("replayBtn", function () {
             S.score = S.scoreAtLevelStart;
             S.totalTime -= S.seconds;
@@ -1667,15 +1938,17 @@
             [fmtTime(S.seconds), "坚持用时"]
           ]) +
           '<div class="btn-row">' +
-            '<button class="btn" id="restartAllBtn">从头开始</button>' +
+            '<button class="btn" id="restartAllBtn">从第一关开始</button>' +
             '<button class="btn primary display" id="retryBtn">再试一次</button>' +
-          "</div>"
+          "</div>" +
+          '<button class="menu-btn" id="menuBtn">回存档界面选关</button>'
         );
         bindBtn("retryBtn", function () {
           S.score = S.scoreAtLevelStart;
           startLevel(S.level, true);
         });
         bindBtn("restartAllBtn", function () { startLevel(0, false); });
+        bindBtn("menuBtn", function () { showStart(false); });
       }
 
       function showPause() {
@@ -1688,13 +1961,15 @@
           '<div class="btn-row">' +
             '<button class="btn" id="pauseRestartBtn">重玩本关</button>' +
             '<button class="btn primary display" id="resumeBtn">继续冒险</button>' +
-          "</div>"
+          "</div>" +
+          '<button class="menu-btn" id="pauseMenuBtn">回存档界面选关</button>'
         );
         bindBtn("resumeBtn", function () { S.mode = "playing"; hideOverlay(); bgmDuck(false); });
         bindBtn("pauseRestartBtn", function () {
           S.score = S.scoreAtLevelStart;
           startLevel(S.level, true);
         });
+        bindBtn("pauseMenuBtn", function () { bgmDuck(false); showStart(false); });
       }
 
       /* ================= 绘制 ================= */

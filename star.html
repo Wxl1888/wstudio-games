@@ -128,11 +128,11 @@
   }
   .overlay {
     position: absolute; inset: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center;
     gap: clamp(7px, calc(var(--sh, 600px) * .02), 12px);
     text-align: center;
     padding: clamp(14px, calc(var(--sh, 600px) * .045), 28px) 24px;
-    overflow: hidden;
+    overflow-y: auto;
     border-radius: 26px;
     background: linear-gradient(180deg, rgba(16, 20, 52, .55), rgba(16, 20, 52, .82));
     backdrop-filter: blur(3px);
@@ -157,6 +157,29 @@
     touch-action: manipulation;
   }
   .big-btn:active { transform: translateY(2px); }
+  .big-btn.secondary {
+    color: #ffe9a8;
+    background: rgba(255, 201, 77, .12);
+    border: 1px solid rgba(255, 201, 77, .55);
+    box-shadow: none;
+    min-height: clamp(38px, calc(var(--sh, 600px) * .075), 46px);
+    padding: 8px 30px;
+    font-size: clamp(14px, calc(var(--sh, 600px) * .028), 16px);
+  }
+  .big-btn[hidden] { display: none; }
+  /* ---------- 存档信息 ---------- */
+  .save-info {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 14px;
+    max-width: 330px;
+    padding: 8px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 233, 168, .35);
+    font-size: 13px; line-height: 1.5; color: #eef1ff;
+  }
+  .save-info[hidden] { display: none; }
+  .save-info b { color: #ffe9a8; font-variant-numeric: tabular-nums; }
+  .save-info .save-time { color: #b9c3f2; font-size: 12px; }
   /* ---------- 更新日志 ---------- */
   .changelog-btn {
     display: inline-flex; align-items: center; gap: 7px;
@@ -334,9 +357,11 @@
     <div class="overlay" id="startOverlay">
       <h1>星果合成<br>大作战</h1>
       <p>拖动选位置，<b>松手掉落</b>星果。两个相同的碰到一起，就会合成更大的星果！一路合到 <b>黄金星果王</b>，别让果堆冲过红线哦。</p>
+      <div class="save-info" id="saveInfo" hidden></div>
+      <button class="big-btn" id="continueBtn" type="button" hidden>继续游戏</button>
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
-      <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.1</span></button>
-      <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格</p>
+      <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.2</span></button>
+      <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>存档保存在这台设备上，换设备不互通</p>
     </div>
 
     <div class="overlay changelog-overlay" id="changelogOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
@@ -347,7 +372,11 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.1</b><time datetime="2026-12-27">2026-12-27</time><span class="new">最新</span></div>
+            <div class="changelog-meta"><b>v1.2</b><time datetime="2026-12-27">2026-12-27</time><span class="new">最新</span></div>
+            <p>本地存档：最高分自动保存，进行中的一局也会存好，重新打开点「继续游戏」就能接着玩。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.1</b><time datetime="2026-12-27">2026-12-27</time></div>
             <p>全屏一屏适配，底部按钮图鉴不再被遮挡。</p>
           </article>
           <article class="changelog-item">
@@ -445,7 +474,7 @@ var bgStars = [];
 
 var el = {};
 ["score", "best", "combo", "comboBox", "nextName", "startOverlay", "overOverlay", "pauseOverlay", "changelogOverlay",
- "finalScore", "overDetail", "musicBtn", "sfxBtn", "pauseBtn"].forEach(function (id) { el[id] = document.getElementById(id); });
+ "finalScore", "overDetail", "musicBtn", "sfxBtn", "pauseBtn", "continueBtn", "startBtn", "saveInfo"].forEach(function (id) { el[id] = document.getElementById(id); });
 
 /* 进化图鉴 */
 var evoItems = [];
@@ -480,6 +509,133 @@ function updateHud() {
   el.nextName.textContent = TIERS[nextTier].name;
   drawNext();
   evoItems.forEach(function (item, i) { item.classList.toggle("reached", i <= maxTierReached); });
+}
+
+/* ---------------- 本地存档（localStorage） ----------------
+   最高分与进行中的一局都存在玩家自己的设备上；
+   读写全部 try/catch 兜底，存档损坏或浏览器禁用存储时照常开新局。 */
+var BEST_KEY = "wstudio-xingguo-best-v1";
+var SAVE_KEY = "wstudio-xingguo-save-v1";
+
+function loadBest() {
+  try {
+    var n = parseInt(localStorage.getItem(BEST_KEY), 10);
+    return isFinite(n) && n > 0 ? n : 0;
+  } catch (e) { return 0; }
+}
+function persistBest() {
+  try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* 存不了就只记本局 */ }
+}
+best = loadBest();
+
+function saveProgress() {
+  if (state !== "playing" && state !== "paused") return;
+  if (!fruits.length && score <= 0) return;
+  try {
+    var data = {
+      v: 1,
+      score: score, merges: merges, maxTierReached: maxTierReached,
+      currentTier: currentTier, nextTier: nextTier,
+      savedAt: Date.now(),
+      fruits: fruits.map(function (f) {
+        return {
+          x: Math.round(f.x * 10) / 10,
+          yr: Math.round((f.y / H) * 10000) / 10000, /* 纵坐标按比例存，换屏幕高度也不错位 */
+          vx: Math.round(f.vx), vy: Math.round(f.vy),
+          tier: f.tier
+        };
+      })
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) { /* 忽略：不影响游玩 */ }
+}
+function clearSaveProgress() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 忽略 */ }
+}
+function loadSaveData() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    var d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.fruits) || !d.fruits.length) return null;
+    var clean = [];
+    for (var i = 0; i < d.fruits.length; i++) {
+      var f = d.fruits[i];
+      if (!f || !isFinite(f.x) || !isFinite(f.yr)) continue;
+      var tier = Math.floor(f.tier);
+      if (!(tier >= 0 && tier <= MAX_TIER)) continue;
+      clean.push({
+        x: Math.max(WALL + TIERS[tier].r, Math.min(W - WALL - TIERS[tier].r, f.x)),
+        yr: Math.max(0, Math.min(1, f.yr)),
+        vx: isFinite(f.vx) ? f.vx : 0,
+        vy: isFinite(f.vy) ? f.vy : 0,
+        tier: tier
+      });
+    }
+    if (!clean.length) return null;
+    function tierOr(v, fallback) {
+      v = Math.floor(v);
+      return v >= 0 && v <= MAX_TIER ? v : fallback;
+    }
+    return {
+      score: isFinite(d.score) && d.score > 0 ? Math.floor(d.score) : 0,
+      merges: isFinite(d.merges) && d.merges > 0 ? Math.floor(d.merges) : 0,
+      maxTierReached: tierOr(d.maxTierReached, 0),
+      currentTier: tierOr(d.currentTier, 0),
+      nextTier: tierOr(d.nextTier, 0),
+      savedAt: isFinite(d.savedAt) ? d.savedAt : 0,
+      fruits: clean
+    };
+  } catch (e) { return null; }
+}
+function formatSaveTime(ts) {
+  if (!ts) return "";
+  var d = new Date(ts);
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+/* 开始界面存档区：有进行中存档就给「继续游戏」，开始按钮变「重新开始」 */
+function refreshStartOverlay() {
+  var save = loadSaveData();
+  var parts = [];
+  if (best > 0) parts.push("<span>最高分 <b>" + best + "</b></span>");
+  if (save) {
+    parts.push("<span>上局 <b>" + save.score + "</b> 分 · 最大「" + TIERS[save.maxTierReached].name + "」</span>");
+    if (save.savedAt) parts.push("<span class=\"save-time\">存于 " + formatSaveTime(save.savedAt) + "</span>");
+  }
+  el.saveInfo.innerHTML = parts.join("");
+  el.saveInfo.hidden = !parts.length;
+  el.continueBtn.hidden = !save;
+  el.startBtn.textContent = save ? "重新开始" : "开始游戏";
+  el.startBtn.classList.toggle("secondary", !!save);
+}
+function continueGame() {
+  var save = loadSaveData();
+  if (!save) { refreshStartOverlay(); return; }
+  ensureAudio();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  particles = []; floaters = [];
+  score = save.score; merges = save.merges; maxTierReached = save.maxTierReached;
+  combo = 0; lastMergeAt = -9999;
+  currentTier = save.currentTier; nextTier = save.nextTier;
+  dropX = W / 2; canDrop = true; dropCooldownUntil = 0; shake = 0; flashRed = 0;
+  fruits = save.fruits.map(function (f) {
+    var fruit = makeFruit(f.x, f.yr * H, f.tier, f.vx * .3, f.vy * .3);
+    fruit.age = 0;          /* 恢复后给一点缓冲，不会一进来就判满 */
+    fruit.scale = 1;
+    fruit.landed = true;
+    if (fruit.y > FLOOR - fruit.r) fruit.y = FLOOR - fruit.r;
+    return fruit;
+  });
+  state = "playing";
+  el.startOverlay.hidden = true;
+  el.overOverlay.hidden = true;
+  el.pauseOverlay.hidden = true;
+  el.changelogOverlay.hidden = true;
+  el.pauseBtn.textContent = "暂停";
+  updateHud();
+  startMusic();
+  sfx("click");
 }
 
 /* ---------------- 画一颗星果 ---------------- */
@@ -677,6 +833,7 @@ function resetGame() {
 function startGame() {
   ensureAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  clearSaveProgress(); /* 开新局：清掉进行中存档，最高分保留 */
   resetGame();
   state = "playing";
   el.startOverlay.hidden = true;
@@ -689,7 +846,9 @@ function startGame() {
 }
 function gameOver() {
   state = "over";
+  clearSaveProgress(); /* 本局结束：清进行中存档 */
   if (score > best) best = score;
+  persistBest();
   el.finalScore.textContent = score;
   el.overDetail.innerHTML = "合成 " + merges + " 次 · 最大星果「" + TIERS[maxTierReached].name + "」" +
     (score >= best && score > 0 ? "<br><b>新纪录！</b>" : "<br>最高分 " + best);
@@ -751,9 +910,10 @@ function tryMerge(now) {
         if (nt === MAX_TIER) { sfx("king"); shake = Math.min(8, shake + 5); }
         else sfx("merge", nt, combo);
       }
-      if (score > best) best = score;
+      if (score > best) { best = score; persistBest(); }
       updateHud();
       fruits = fruits.filter(function (f) { return !f.dead; });
+      saveProgress();
       return true; /* 一次处理一对，连锁自然形成 */
     }
   }
@@ -861,6 +1021,7 @@ function drop() {
   dropCooldownUntil = now + 480;
   sfx("drop");
   updateHud();
+  saveProgress();
 }
 
 /* ---------------- 渲染 ---------------- */
@@ -1117,7 +1278,8 @@ var keys = {};
 document.addEventListener("keydown", function (e) {
   if (e.key === " " || e.key === "ArrowDown") {
     e.preventDefault();
-    if (state === "ready" || state === "over") startGame();
+    if (state === "ready") { if (loadSaveData()) continueGame(); else startGame(); }
+    else if (state === "over") startGame();
     else if (state === "playing" && !e.repeat) drop();
   }
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
@@ -1165,6 +1327,7 @@ el.changelogOverlay.addEventListener("click", function (e) {
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && !el.changelogOverlay.hidden) closeChangelog();
 });
+el.continueBtn.addEventListener("click", continueGame);
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
 document.getElementById("resumeBtn").addEventListener("click", togglePause);
@@ -1183,8 +1346,14 @@ el.sfxBtn.addEventListener("click", function () {
   if (sfxOn) { ensureAudio(); sfx("click"); }
 });
 document.addEventListener("visibilitychange", function () {
-  if (document.hidden && state === "playing") togglePause();
+  if (document.hidden) {
+    saveProgress(); /* 切走/关页面前先存好这一局 */
+    if (state === "playing") togglePause();
+  }
 });
+window.addEventListener("pagehide", saveProgress);
+/* 进行中每秒自动存一次，果堆落稳后的位置也能存下来 */
+setInterval(saveProgress, 1000);
 
 /* 背景星星 */
 (function paintStars() {
@@ -1207,6 +1376,7 @@ document.addEventListener("visibilitychange", function () {
 })();
 
 updateHud();
+refreshStartOverlay(); /* 打开界面：显示最高分与上局存档入口 */
 </script>
 </body>
 </html>
