@@ -260,6 +260,25 @@
   .controls button:active { transform: translateY(1px); }
   .controls button[aria-pressed="false"] { opacity: .55; }
   .controls button.primary { background: linear-gradient(180deg, #ffe9a8, #ffb52e); color: #5a3603; border-color: transparent; }
+  /* ---------- 主人模式工具条（仅主人链接显示） ---------- */
+  .owner-bar {
+    flex: 0 0 auto; width: 100%;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 7px 8px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255,201,77,.18), rgba(255,201,77,.08));
+    border: 1px solid rgba(255,201,77,.65);
+  }
+  .owner-bar[hidden] { display: none; }
+  .owner-tag { font-size: 13px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
+  .owner-bar button, .owner-bar select {
+    min-height: 32px; padding: 5px 10px; border-radius: 999px;
+    font: inherit; font-size: 12.5px; font-weight: 700; color: #ffe9a8;
+    background: rgba(20,26,61,.72); border: 1px solid rgba(255,201,77,.55);
+    touch-action: manipulation; cursor: pointer;
+  }
+  .owner-bar button:active { transform: translateY(1px); }
+  .owner-bar select { max-width: 132px; }
+  .owner-bar label { font-size: 12px; color: #eef1ff; white-space: nowrap; }
   /* ---------- 进化图鉴：单行 ---------- */
   .evolution {
     flex: 0 0 auto; width: 100%;
@@ -320,6 +339,7 @@
     .controls { grid-column: 1; grid-row: 3; flex-wrap: wrap; }
     .controls button { flex: 1 1 44%; min-height: 36px; }
     .evolution { display: none; }
+    .owner-bar { grid-column: 1; grid-row: 4; }
     .declaration { grid-column: 1; grid-row: 5; }
     .stage-wrap { grid-column: 2; grid-row: 1 / span 5; min-height: 0; }
   }
@@ -360,7 +380,7 @@
       <div class="save-info" id="saveInfo" hidden></div>
       <button class="big-btn" id="continueBtn" type="button" hidden>继续游戏</button>
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
-      <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.2</span></button>
+      <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.3</span></button>
       <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>存档保存在这台设备上，换设备不互通</p>
     </div>
 
@@ -372,7 +392,11 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.2</b><time datetime="2026-12-27">2026-12-27</time><span class="new">最新</span></div>
+            <div class="changelog-meta"><b>v1.3</b><time datetime="2026-12-27">2026-12-27</time><span class="new">最新</span></div>
+            <p>优化体验。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.2</b><time datetime="2026-12-27">2026-12-27</time></div>
             <p>本地存档：最高分自动保存，进行中的一局也会存好，重新打开点「继续游戏」就能接着玩。</p>
           </article>
           <article class="changelog-item">
@@ -407,6 +431,15 @@
     <button type="button" id="pauseBtn">暂停</button>
     <button type="button" id="musicBtn" aria-pressed="true">音乐：开</button>
     <button type="button" id="sfxBtn" aria-pressed="true">音效：开</button>
+  </div>
+
+  <div class="owner-bar" id="ownerBar" hidden>
+    <span class="owner-tag">👑主人模式</span>
+    <button type="button" id="ownerKingBtn">生成黄金星果王</button>
+    <button type="button" id="ownerClearBtn">一键清屏</button>
+    <button type="button" id="ownerScoreBtn">+10000 分</button>
+    <label for="ownerTierSelect">掉落等级</label>
+    <select id="ownerTierSelect" aria-label="选择下一个掉落的水果等级"></select>
   </div>
 
   <section class="evolution" aria-label="星果进化图鉴">
@@ -460,6 +493,7 @@ function randomTier() {
 var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
 var state = "ready";           /* ready | playing | paused | over */
+var OWNER_MODE = false;        /* 仅秘密网址参数校验通过后开启，普通打开完全正常 */
 var fruits = [], particles = [], floaters = [];
 var score = 0, best = 0, merges = 0, maxTierReached = 0;
 var combo = 0, lastMergeAt = -9999;
@@ -524,11 +558,13 @@ function loadBest() {
   } catch (e) { return 0; }
 }
 function persistBest() {
+  if (OWNER_MODE) return; /* 主人模式分数不写入正常最高分存档 */
   try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* 存不了就只记本局 */ }
 }
 best = loadBest();
 
 function saveProgress() {
+  if (OWNER_MODE) return; /* 主人模式不写进行中存档，避免污染正常进度 */
   if (state !== "playing" && state !== "paused") return;
   if (!fruits.length && score <= 0) return;
   try {
@@ -550,6 +586,7 @@ function saveProgress() {
   } catch (e) { /* 忽略：不影响游玩 */ }
 }
 function clearSaveProgress() {
+  if (OWNER_MODE) return; /* 主人开新局不清掉正常存档 */
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 忽略 */ }
 }
 function loadSaveData() {
@@ -847,7 +884,7 @@ function startGame() {
 function gameOver() {
   state = "over";
   clearSaveProgress(); /* 本局结束：清进行中存档 */
-  if (score > best) best = score;
+  if (!OWNER_MODE && score > best) best = score;
   persistBest();
   el.finalScore.textContent = score;
   el.overDetail.innerHTML = "合成 " + merges + " 次 · 最大星果「" + TIERS[maxTierReached].name + "」" +
@@ -910,7 +947,7 @@ function tryMerge(now) {
         if (nt === MAX_TIER) { sfx("king"); shake = Math.min(8, shake + 5); }
         else sfx("merge", nt, combo);
       }
-      if (score > best) { best = score; persistBest(); }
+      if (!OWNER_MODE && score > best) { best = score; persistBest(); }
       updateHud();
       fruits = fruits.filter(function (f) { return !f.dead; });
       saveProgress();
@@ -996,7 +1033,7 @@ function stepPhysics(dt, now) {
   for (i = 0; i < fruits.length; i++) {
     var d = fruits[i];
     var speed = Math.sqrt(d.vx * d.vx + d.vy * d.vy);
-    if (d.age > 1.4 && d.y - d.r < DANGER_Y && speed < 320) {
+    if (!OWNER_MODE && d.age > 1.4 && d.y - d.r < DANGER_Y && speed < 320) { /* 主人模式红线失效，不会输 */
       d.overTime += dt;
       flashRed = Math.max(flashRed, Math.min(1, d.overTime / 1.6));
       if (d.overTime > 1.8) { gameOver(); return; }
@@ -1373,6 +1410,77 @@ setInterval(saveProgress, 1000);
   }
   draw();
   window.addEventListener("resize", draw);
+})();
+
+/* ---------------- 主人模式（秘密网址参数） ----------------
+   代码里只有目标哈希，没有明文密钥；参数不对或没参数时什么都不显示。 */
+var OWNER_HASH = "259f118d51e70940845a7883d6b4e5c4214a4b748f2c2ac6d064b22d8468be67";
+function ownerEnsurePlaying() {
+  ensureAudio();
+  if (state === "ready" || state === "over") startGame();
+  else if (state === "paused") togglePause();
+}
+function initOwnerMode() {
+  OWNER_MODE = true;
+  var bar = document.getElementById("ownerBar");
+  var select = document.getElementById("ownerTierSelect");
+  TIERS.forEach(function (t, i) {
+    var opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = (i + 1) + "级 · " + t.name;
+    select.appendChild(opt);
+  });
+  select.value = String(currentTier);
+  bar.hidden = false;
+  layoutStage();
+  document.getElementById("ownerKingBtn").addEventListener("click", function () {
+    ownerEnsurePlaying();
+    var king = makeFruit(W / 2, Math.max(DROP_Y + TIERS[MAX_TIER].r, 210), MAX_TIER, 0, 30);
+    king.scale = 1;
+    fruits.push(king);
+    maxTierReached = MAX_TIER;
+    burst(king.x, king.y, MAX_TIER, 42);
+    addFloater(king.x, king.y - king.r - 8, "黄金星果王降临！", true);
+    shake = Math.min(8, shake + 5);
+    updateHud();
+    sfx("king");
+  });
+  document.getElementById("ownerClearBtn").addEventListener("click", function () {
+    ownerEnsurePlaying();
+    fruits.forEach(function (f) { burst(f.x, f.y, f.tier, 6); });
+    fruits = [];
+    addFloater(W / 2, H / 2, "已清屏", true);
+    updateHud();
+    sfx("click");
+  });
+  document.getElementById("ownerScoreBtn").addEventListener("click", function () {
+    ownerEnsurePlaying();
+    score += 10000;
+    addFloater(W / 2, H / 2 - 40, "+10000", true);
+    updateHud(); /* 不更新 best、不写存档 */
+    sfx("king");
+  });
+  select.addEventListener("change", function () {
+    var tier = Math.floor(Number(select.value));
+    if (!(tier >= 0 && tier <= MAX_TIER)) return;
+    currentTier = tier;      /* 下一个掉落的就是选中的等级 */
+    canDrop = true;
+    dropCooldownUntil = 0;
+    updateHud();
+    sfx("click");
+  });
+}
+(function checkOwnerParam() {
+  try {
+    var key = new URLSearchParams(window.location.search).get("owner");
+    if (!key || !window.crypto || !crypto.subtle || !window.TextEncoder) return;
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+      if (hex === OWNER_HASH) initOwnerMode();
+    }).catch(function () { /* 校验失败就按普通模式玩 */ });
+  } catch (e) { /* 普通模式 */ }
 })();
 
 updateHud();
