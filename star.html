@@ -230,13 +230,6 @@
   .name-status { min-height: 20px; font-size: 13px; line-height: 1.5; color: #eef1ff; }
   .name-status.ok { color: #7fe0a8; }
   .name-status.bad { color: #ffb3b3; }
-  .name-skip {
-    align-self: center; padding: 4px 10px;
-    border: 0; background: none; cursor: pointer;
-    font: inherit; font-size: 12.5px; color: #b9c3f2; text-decoration: underline;
-    touch-action: manipulation;
-  }
-  .name-skip[hidden] { display: none; }
   /* ---------- 更新日志 ---------- */
   .changelog-btn {
     display: inline-flex; align-items: center; gap: 7px;
@@ -509,7 +502,7 @@
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
       <div class="start-links">
         <button class="changelog-btn" id="rankBtn" type="button" aria-haspopup="dialog">🏆 排行榜</button>
-        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.6</span></button>
+        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.7</span></button>
       </div>
       <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>账户与存档保存在这台设备上，换设备不互通</p>
     </div>
@@ -522,7 +515,11 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.6</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <div class="changelog-meta"><b>v1.7</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <p>用户名不用联网查重：不开 VPN 也能直接起名进游戏；网络不通时先本地锁定，联网后自动同步到排行榜。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.6</b><time datetime="2026-12-28">2026-12-28</time></div>
             <p>用户名锁定，改名需申请：第一次进入选好用户名后锁定，排行榜都用这个名字；想改名请到游戏大厅提交申请。</p>
           </article>
           <article class="changelog-item">
@@ -568,11 +565,10 @@
     <div class="overlay name-overlay" id="nameOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
       <div class="name-card">
         <h2 id="nameTitle">👤 创建用户名</h2>
-        <p>第一次进入，先选好你的用户名（最多 12 字）。<br><b>选定后锁定</b>，以后改名需要到游戏大厅提交申请。</p>
+        <p>第一次进入，先选好你的用户名（最多 12 字）。<br><b>选定后锁定</b>，不用联网查重就能直接玩；网络不通时先本地锁定，联网后自动同步。若同步时发现已被占用，会提醒你换一个。以后改名需要到游戏大厅提交申请。</p>
         <input id="nameInput" type="text" maxlength="12" placeholder="输入用户名" autocomplete="off" aria-label="用户名">
         <div class="name-status" id="nameStatus" role="status"></div>
         <button class="big-btn" id="nameConfirmBtn" type="button">确认并锁定</button>
-        <button class="name-skip" id="nameSkipBtn" type="button" hidden>网络不通，先玩游戏，稍后创建</button>
       </div>
     </div>
 
@@ -847,11 +843,13 @@ function continueGame() {
 }
 
 /* ---------------- 用户名锁定制 + 全网排行榜 ----------------
-   首次进入弹窗选用户名：查重 GET /api/name-check?name=，确认后
-   POST /api/register {player_id, name} 注册并锁定，本地存
-   {id, name, locked:true}（键 wstudio_player，与大厅/其他游戏共用）。
-   锁定后游戏内不能改名，改名到大厅提交申请；每次打开
-   GET /api/my-name?player_id= 同步服务器上的最新用户名（申请通过后生效）。
+   首次进入弹窗选用户名：不做联网查重，确认后先本地锁定直接玩，
+   后台 POST /api/register {player_id, name} 同步注册；失败/超时存
+   {id, name, locked:true, pendingSync:true}（键 wstudio_player，
+   与大厅/其他游戏共用），每次打开自动重试注册，成功后清除标记。
+   锁定后游戏内不能改名，改名到大厅提交申请；已同步的账户每次打开
+   后台 GET /api/my-name?player_id= 同步最新用户名（申请通过后生效），
+   全程不挡玩家进游戏。
    游戏结束自动上报 POST /api/score {game, name, score, extra, player_id}，
    服务器按 player_id 只保留最佳成绩。连不上不卡游戏：成绩存本地待补报。
    主人模式不弹窗、不上报。 */
@@ -862,7 +860,7 @@ var LB_PENDING_KEY = "wstudio-xingguo-lb-pending-v1";
 var lbEls = {};
 ["rankOverlay", "rankList", "lbSubmitBox", "lbAccount", "lbStatus",
  "accountChip", "accountName", "accountMeta", "accountLock",
- "nameOverlay", "nameInput", "nameStatus", "nameConfirmBtn", "nameSkipBtn"]
+ "nameOverlay", "nameInput", "nameStatus", "nameConfirmBtn"]
   .forEach(function (id) { lbEls[id] = document.getElementById(id); });
 var lbSnapshot = null; /* 本局结算快照 {score, extra}，上报时不受后续操作影响 */
 
@@ -903,15 +901,17 @@ function loadOrCreatePlayer() {
   try {
     var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
     if (saved && typeof saved.id === "string" && saved.id) {
+      var locked = saved.locked === true && !!cleanPlayerName(saved.name);
       return {
         id: saved.id,
         name: cleanPlayerName(saved.name),
-        locked: saved.locked === true && !!cleanPlayerName(saved.name)
+        locked: locked,
+        pendingSync: locked && saved.pendingSync === true
       };
     }
   } catch (e) { /* 账户数据损坏就重新生成 */ }
   /* 未锁定：旧昵称或随机名只作弹窗预填建议，确认注册后才算数 */
-  var account = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(), locked: false };
+  var account = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(), locked: false, pendingSync: false };
   try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); } catch (e) { /* 忽略 */ }
   return account;
 }
@@ -920,7 +920,9 @@ var playerAccount = loadOrCreatePlayer();
 function renderPlayerAccount() {
   if (playerAccount.locked) {
     lbEls.accountName.textContent = "👤 " + playerAccount.name + "（锁定）";
-    lbEls.accountMeta.textContent = "改名请到大厅申请";
+    lbEls.accountMeta.textContent = playerAccount.pendingSync
+      ? "已本地锁定，联网后自动同步"
+      : "改名请到大厅申请";
     lbEls.accountLock.textContent = "🔒";
     lbEls.accountChip.setAttribute("aria-label", "用户名 " + playerAccount.name + "，已锁定，改名请到大厅申请");
     lbEls.lbAccount.textContent = "👤 " + playerAccount.name + "（锁定）";
@@ -944,138 +946,117 @@ function syncPendingName() {
   });
   if (changed) lbSavePending(pending);
 }
-function applyLockedName(name) {
+function applyLockedName(name, pendingSync) {
   playerAccount.name = cleanPlayerName(name);
   playerAccount.locked = true;
+  playerAccount.pendingSync = pendingSync === true;
   savePlayerAccount();
   syncPendingName();
   renderPlayerAccount();
   lbEls.nameOverlay.hidden = true;
 }
 
-/* ---- 创建用户名弹窗：查重 + 注册锁定 ---- */
-var nameCheckTimer = null, nameCheckedFor = "", nameBusy = false;
+/* ---- 创建用户名弹窗：不联网查重，本地锁定先玩，后台同步注册 ---- */
 function setNameStatus(text, kind) {
   lbEls.nameStatus.textContent = text || "";
   lbEls.nameStatus.className = "name-status" + (kind ? " " + kind : "");
 }
-function openNameModal() {
+function openNameModal(statusText) {
   if (playerAccount.locked || OWNER_MODE) return;
   lbEls.nameInput.value = playerAccount.name || "";
-  setNameStatus("选好后点「确认并锁定」，之后改名需到大厅申请。", "");
-  lbEls.nameSkipBtn.hidden = true;
+  setNameStatus(statusText || "选好后点「确认并锁定」，不用联网就能直接玩。", statusText ? "bad" : "");
   lbEls.nameOverlay.hidden = false;
   setTimeout(function () { lbEls.nameInput.focus(); lbEls.nameInput.select(); }, 60);
-  if (lbEls.nameInput.value) scheduleNameCheck();
 }
 function nameTaken(data) {
   return !!(data && (data.taken === true || data.exists === true || data.available === false));
 }
-function nameAvailable(data) {
-  return !!(data && (data.available === true || data.ok === true) && !nameTaken(data));
+/* 注册同步：成功 resolve(true)；已被占用 resolve("taken")；
+   网络失败/超时/服务器错误 resolve(false)，绝不抛错挡玩家。 */
+function registerName(name) {
+  return lbFetchRaw("/api/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_id: playerAccount.id, id: playerAccount.id, name: name })
+  }, 3500).then(function (r) {
+    if (r.status === 409 || nameTaken(r.data)) return "taken";
+    if (r.status >= 200 && r.status < 300) return true;
+    return false;
+  }).catch(function () { return false; });
 }
-function checkName(name) {
-  return lbFetchRaw("/api/name-check?name=" + encodeURIComponent(name)).then(function (r) {
-    if (r.status === 409) return "taken";
-    if (r.status < 200 || r.status >= 300) throw new Error("http " + r.status);
-    if (nameTaken(r.data)) return "taken";
-    if (nameAvailable(r.data)) return "ok";
-    return "ok"; /* 服务器没明确说占用，就交给注册接口把关 */
+/* pendingSync 同步：确认起名后与每次打开游戏时调用；成功清标记，
+   发现已被占用才解锁并请玩家换名，仍连不上就保持本地锁定照常玩。 */
+function syncRegister(name) {
+  registerName(name).then(function (result) {
+    if (!playerAccount.locked || playerAccount.name !== name) return; /* 期间名字已变，旧结果作废 */
+    if (result === true) {
+      playerAccount.pendingSync = false;
+      savePlayerAccount();
+      renderPlayerAccount();
+      setTimeout(lbFlushPending, 300);
+    } else if (result === "taken") {
+      playerAccount.locked = false;
+      playerAccount.pendingSync = false;
+      savePlayerAccount();
+      renderPlayerAccount();
+      openNameModal("❌「" + name + "」已被占用，换一个吧。");
+    }
+    /* false：网络还没通，保留 pendingSync，下次打开再试 */
   });
 }
-function scheduleNameCheck() {
-  clearTimeout(nameCheckTimer);
-  var name = cleanPlayerName(lbEls.nameInput.value);
-  nameCheckedFor = "";
-  if (!name) { setNameStatus("请输入用户名（最多 12 字）。", ""); return; }
-  setNameStatus("正在检查「" + name + "」能不能用…", "");
-  nameCheckTimer = setTimeout(function () {
-    checkName(name).then(function (result) {
-      if (cleanPlayerName(lbEls.nameInput.value) !== name) return; /* 已改输入，旧结果作废 */
-      if (result === "taken") setNameStatus("❌「" + name + "」已被占用，换一个吧。", "bad");
-      else { nameCheckedFor = name; setNameStatus("✅「" + name + "」可以使用。", "ok"); }
-    }).catch(function () {
-      if (cleanPlayerName(lbEls.nameInput.value) !== name) return;
-      setNameStatus("网络不通，暂时查不了，点确认会再试一次。", "bad");
-      lbEls.nameSkipBtn.hidden = false;
-    });
-  }, 500);
+function retryPendingRegister() {
+  if (OWNER_MODE || !playerAccount.locked || !playerAccount.pendingSync) return;
+  syncRegister(playerAccount.name);
 }
 function confirmName() {
-  if (nameBusy || playerAccount.locked) return;
+  if (playerAccount.locked) return;
   var name = cleanPlayerName(lbEls.nameInput.value);
   if (!name) { setNameStatus("请输入用户名（最多 12 字）。", "bad"); lbEls.nameInput.focus(); return; }
   lbEls.nameInput.value = name;
-  nameBusy = true;
-  lbEls.nameConfirmBtn.disabled = true;
-  setNameStatus("正在注册「" + name + "」…", "");
-  var register = function () {
-    return lbFetchRaw("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ player_id: playerAccount.id, id: playerAccount.id, name: name })
-    });
-  };
-  var preCheck = nameCheckedFor === name ? Promise.resolve("ok") : checkName(name);
-  preCheck.then(function (result) {
-    if (result === "taken") throw { taken: true };
-    return register();
-  }).then(function (r) {
-    if (r.status === 409 || nameTaken(r.data)) throw { taken: true };
-    if (r.status < 200 || r.status >= 300) {
-      throw { msg: (r.data && (r.data.error || r.data.message)) || ("http " + r.status) };
-    }
-    applyLockedName((r.data && cleanPlayerName(r.data.name)) || name);
-    sfx("click");
-    setTimeout(lbFlushPending, 300); /* 之前攒的成绩补报上榜 */
-  }).catch(function (err) {
-    if (err && err.taken) {
-      nameCheckedFor = "";
-      setNameStatus("❌「" + name + "」已被占用，换一个吧。", "bad");
-    } else {
-      setNameStatus("注册失败（" + ((err && err.msg) || "网络不通") + "），检查网络后再点确认。", "bad");
-      lbEls.nameSkipBtn.hidden = false; /* 服务器不通时不把人锁在门外 */
-    }
-  }).then(function () {
-    nameBusy = false;
-    lbEls.nameConfirmBtn.disabled = false;
-  });
+  /* 先本地锁定 pendingSync 立刻进游戏，注册同步在后台跑，
+     失败/超时不挡玩家，下次打开自动重试。 */
+  applyLockedName(name, true);
+  sfx("click");
+  syncRegister(name);
+  setTimeout(lbFlushPending, 300); /* 之前攒的成绩补报上榜 */
 }
 lbEls.accountChip.addEventListener("click", function () {
   ensureAudio();
   if (!playerAccount.locked) openNameModal(); /* 已锁定：游戏内不改名 */
 });
-lbEls.nameInput.addEventListener("input", scheduleNameCheck);
+lbEls.nameInput.addEventListener("input", function () {
+  var name = cleanPlayerName(lbEls.nameInput.value);
+  setNameStatus(name ? "✅「" + name + "」可以确认，选定后锁定。" : "请输入用户名（最多 12 字）。", name ? "ok" : "");
+});
 lbEls.nameInput.addEventListener("keydown", function (e) {
   if (e.key === "Enter") { e.preventDefault(); confirmName(); }
   e.stopPropagation(); /* 打字时空格/方向键不触发游戏操作 */
 });
 lbEls.nameConfirmBtn.addEventListener("click", confirmName);
-lbEls.nameSkipBtn.addEventListener("click", function () {
-  lbEls.nameOverlay.hidden = true; /* 本次先玩，下次打开还会提醒创建 */
-  sfx("click");
-});
 renderPlayerAccount();
 
-/* 打开时同步服务器用户名：改名申请通过后这里自动换新名；
-   本地还没锁定时若服务器已有名字（大厅注册过）直接锁定，不再弹窗。 */
+/* 打开时后台同步，绝不挡玩家：已锁定待同步的重试注册；
+   已同步的拉服务器最新用户名（改名申请通过后自动换新名）；
+   本地还没锁定的立刻弹窗起名，同时后台查服务器是否已有名字
+   （大厅注册过就直接锁定关弹窗）。连不上就当没这回事。 */
 function syncMyName() {
-  if (OWNER_MODE) return Promise.resolve(false);
-  return lbFetchRaw("/api/my-name?player_id=" + encodeURIComponent(playerAccount.id))
+  if (OWNER_MODE) return;
+  lbFetchRaw("/api/my-name?player_id=" + encodeURIComponent(playerAccount.id), null, 3500)
     .then(function (r) {
       var name = r.data && cleanPlayerName(r.data.name);
       if (r.status >= 200 && r.status < 300 && name) {
-        if (!playerAccount.locked || name !== playerAccount.name) applyLockedName(name);
-        return true;
+        /* 待同步的本地新名不被服务器旧名覆盖；其余情况以服务器为准 */
+        if (!playerAccount.locked || (!playerAccount.pendingSync && name !== playerAccount.name)) {
+          applyLockedName(name, false);
+        }
       }
-      return false;
-    }).catch(function () { return false; });
+    }).catch(function () { /* 网络不通：本地状态照常玩 */ });
 }
 function initAccountGate() {
   if (OWNER_MODE) return; /* 主人模式不弹窗 */
-  syncMyName().then(function (synced) {
-    if (!synced && !playerAccount.locked) openNameModal();
-  });
+  if (playerAccount.locked && playerAccount.pendingSync) retryPendingRegister();
+  else syncMyName();
+  if (!playerAccount.locked) openNameModal(); /* 立刻起名，不等网络 */
 }
 
 function lbFetch(path, options) {
@@ -1095,14 +1076,14 @@ function lbFetch(path, options) {
     throw err;
   });
 }
-/* 带状态码的请求：查重/注册要区分「已被占用(409)」和网络失败 */
-function lbFetchRaw(path, options) {
+/* 带状态码的请求：注册要区分「已被占用(409)」和网络失败 */
+function lbFetchRaw(path, options, timeoutMs) {
   options = options || {};
   var ctrl = null, timer = null;
   if (window.AbortController) {
     ctrl = new AbortController();
     options.signal = ctrl.signal;
-    timer = setTimeout(function () { ctrl.abort(); }, 7000);
+    timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 7000);
   }
   return fetch(LB_API + path, options).then(function (res) {
     if (timer) clearTimeout(timer);
@@ -2114,7 +2095,7 @@ function initOwnerMode() {
 updateHud();
 refreshStartOverlay(); /* 打开界面：显示最高分与上局存档入口 */
 setTimeout(lbFlushPending, 1500); /* 待补报成绩自动重试（等主人模式校验先完成） */
-setTimeout(initAccountGate, 700); /* 同步服务器用户名；没锁定的弹创建弹窗（等主人模式校验先完成） */
+setTimeout(initAccountGate, 700); /* 后台同步/重试注册；没锁定的立刻弹创建弹窗，不等网络（等主人模式校验先完成） */
 </script>
 </body>
 </html>

@@ -300,6 +300,12 @@
         <h2>📋 更新日志</h2>
         <p class="sub">《无尽打砖块》 · W工作室</p>
         <div class="log-item">
+          <b>v1.3</b> · 2026-12-28
+          <ul>
+            <li>离线也能创建用户名：查重/注册连不上或超时不再挡住玩家，用户名先在本机锁定直接开玩，联网后打开游戏会自动同步到服务器，排队的成绩也会一并补报</li>
+          </ul>
+        </div>
+        <div class="log-item" style="margin-top:12px">
           <b>v1.2</b> · 2026-12-28
           <ul>
             <li>用户名锁定，改名需申请：第一次进入先创建用户名并锁定，之后不能直接修改；需要改名请到游戏大厅提交申请，获批后打开游戏会自动同步新用户名</li>
@@ -332,7 +338,7 @@
     <div id="nameModal" class="modal" role="dialog" aria-label="创建用户名">
       <div class="sheet">
         <h2>👤 创建用户名</h2>
-        <p class="sub">第一次进入先选好用户名，创建后锁定 🔒<br>之后不能直接修改，改名需要到游戏大厅提交申请。最多 12 个字，全网唯一。</p>
+        <p class="sub">第一次进入先选好用户名，创建后锁定 🔒<br>之后不能直接修改，改名需要到游戏大厅提交申请。最多 12 个字，全网唯一；没网或连不上服务器也能先创建，联网后自动同步。</p>
         <input id="nameInput" type="text" maxlength="12" autocomplete="off" placeholder="输入用户名" />
         <p id="nameHint"></p>
         <div class="name-actions">
@@ -372,13 +378,13 @@
   try { player = JSON.parse(localStorage.getItem("wstudio_player") || "null"); } catch (e) { player = null; }
   if (!player || !player.id) {
     // 首次进入：先生成账户 id 和一个建议名，待用户在弹窗里确认创建后才锁定
-    player = { id: makeUUID(), name: (player && player.name) || randomNickname(), locked: false };
+    player = { id: makeUUID(), name: (player && player.name) || randomNickname(), locked: false, pendingSync: false };
     savePlayer();
   } else if (!player.name) {
-    player = { id: player.id, name: randomNickname(), locked: false };
+    player = { id: player.id, name: randomNickname(), locked: false, pendingSync: false };
     savePlayer();
   } else {
-    player = { id: player.id, name: player.name, locked: player.locked === true };
+    player = { id: player.id, name: player.name, locked: player.locked === true, pendingSync: player.pendingSync === true && player.locked === true };
   }
   function savePlayer() {
     try { localStorage.setItem("wstudio_player", JSON.stringify(player)); } catch (e) {}
@@ -387,9 +393,9 @@
     return String(v == null ? "" : v).replace(/[<>&"']/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
   }
   /* 排行榜/用户名接口：统一超时与 JSON 解析，失败返回 {ok:false} 不抛错 */
-  function apiFetch(path, options) {
+  function apiFetch(path, options, timeoutMs) {
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 7000) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 7000) : null;
     var opts = options || {};
     if (ctrl) opts.signal = ctrl.signal;
     return fetch(LB_API + path, opts).then(function (res) {
@@ -460,7 +466,9 @@
   }
   var flushing = false;
   function flushQueue() {
-    if (flushing || !player.locked) return; // 未锁定用户名前先排队，创建后统一上报
+    if (!player.locked) return; // 未锁定用户名前先排队，创建后统一上报
+    if (player.pendingSync) { retryPendingSync(); return; } // 待同步先重试注册，成功后统一上报
+    if (flushing) return;
     var q = loadQueue();
     if (!q.length) return;
     flushing = true;
@@ -773,9 +781,11 @@
     $("playerName").textContent = player.name;
     $("playerChip").style.display = player.locked ? "" : "none";
     $("createNameBtn").style.display = player.locked ? "none" : "";
-    $("renameNote").textContent = player.locked
-      ? "用户名已锁定 · 改名请到大厅申请"
-      : "用户名创建后锁定 · 改名需到大厅申请";
+    $("renameNote").textContent = !player.locked
+      ? "用户名创建后锁定 · 改名需到大厅申请"
+      : player.pendingSync
+        ? "用户名已在本机锁定 · 联网后自动同步"
+        : "用户名已锁定 · 改名请到大厅申请";
   }
 
   /* ---------------- 特效 ---------------- */
@@ -1642,7 +1652,7 @@
   });
 
   /* ---------------- 用户名锁定：首次创建 / 同步新名 ---------------- */
-  var nameCheckToken = 0, nameCheckTimer = null, creatingName = false;
+  var creatingName = false;
   function setNameHint(text, cls) {
     var hint = $("nameHint");
     hint.textContent = text || "";
@@ -1659,71 +1669,66 @@
   function checkNameAvailable(name) {
     return apiFetch("/api/name-check?name=" + encodeURIComponent(name) +
       "&player_id=" + encodeURIComponent(player.id) +
-      "&id=" + encodeURIComponent(player.id)).then(function (r) {
-      return r.ok ? pickAvailable(r.data) : null; // 查重不可用时交给注册接口把关
+      "&id=" + encodeURIComponent(player.id), null, 2000).then(function (r) {
+      // reachable=false 表示没网/超时/连不上，此时不挡玩家，走本机锁定待同步
+      return { available: r.ok ? pickAvailable(r.data) : null, reachable: r.status !== 0 };
     });
+  }
+  function lockNameLocally(name, pendingSync) {
+    player = { id: player.id, name: name, locked: true, pendingSync: !!pendingSync };
+    savePlayer();
+    refreshPlayerUI();
+    updateQueuedNames();
+    closeCreateName();
+    if (!pendingSync) flushQueue();
   }
   $("createNameBtn").addEventListener("click", openCreateName);
   $("nameLaterBtn").addEventListener("click", closeCreateName);
-  $("nameInput").addEventListener("input", function () {
-    var name = cleanName($("nameInput").value);
-    var token = ++nameCheckToken;
-    if (nameCheckTimer) clearTimeout(nameCheckTimer);
-    if (!name) { setNameHint(""); return; }
-    setNameHint("正在查重…");
-    nameCheckTimer = setTimeout(function () {
-      checkNameAvailable(name).then(function (available) {
-        if (token !== nameCheckToken || creatingName) return;
-        if (available === true) setNameHint("✓ 这个用户名可用", "ok");
-        else if (available === false) setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
-        else setNameHint("");
-      });
-    }, 500);
-  });
+  $("nameInput").addEventListener("input", function () { setNameHint(""); });
   function submitCreateName() {
     if (creatingName || player.locked) return;
     var name = cleanName($("nameInput").value);
     if (!name) { setNameHint("先输入一个用户名吧", "err"); $("nameInput").focus(); return; }
     creatingName = true;
-    nameCheckToken++;
     var btn = $("nameSaveBtn");
     btn.disabled = true;
     btn.textContent = "创建中…";
-    setNameHint("正在查重…");
+    setNameHint("正在创建…");
     function finish() {
       creatingName = false;
       btn.disabled = false;
       btn.textContent = "确认创建";
     }
-    checkNameAvailable(name).then(function (available) {
-      if (available === false) {
+    function lockOffline() {
+      // 查重/注册连不上或超时：不挡玩家，本机先锁定，联网后自动同步
+      finish();
+      lockNameLocally(name, true);
+    }
+    checkNameAvailable(name).then(function (check) {
+      if (check.available === false) {
         finish();
         setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
         return null;
       }
-      setNameHint("正在创建…");
+      if (!check.reachable) { lockOffline(); return null; }
       return apiFetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: player.id, player_id: player.id, name: name })
-      });
+      }, 2500);
     }).then(function (r) {
       if (!r) return;
-      finish();
       if (r.ok) {
-        player = { id: player.id, name: pickName(r.data) || name, locked: true };
-        savePlayer();
-        refreshPlayerUI();
-        updateQueuedNames();
-        closeCreateName();
-        flushQueue();
+        finish();
+        lockNameLocally(pickName(r.data) || name, false);
         return;
       }
       var msg = r.data && (r.data.error || r.data.message) ? String(r.data.error || r.data.message) : "";
       if (r.status === 409 || /taken|exists|duplicate|占用|已存在|重复/i.test(msg)) {
+        finish();
         setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
       } else {
-        setNameHint("创建失败，网络或服务器暂时不可用，可稍后再试", "err");
+        lockOffline();
       }
     });
   }
@@ -1734,21 +1739,63 @@
   });
   /* 打开时同步服务器上的用户名（大厅改名获批后自动生效；已在别处创建则直接锁定） */
   function syncMyName() {
-    if (!player.id) return;
+    if (!player.id || player.pendingSync) return;
     apiFetch("/api/my-name?player_id=" + encodeURIComponent(player.id) +
       "&id=" + encodeURIComponent(player.id)).then(function (r) {
       if (!r.ok) return;
       var serverName = pickName(r.data);
       if (!serverName) return;
       if (player.locked && serverName === player.name) return;
-      player = { id: player.id, name: serverName, locked: true };
-      savePlayer();
-      refreshPlayerUI();
-      updateQueuedNames();
-      closeCreateName();
-      flushQueue();
+      lockNameLocally(serverName, false);
     });
   }
+  /* 待同步用户名：打开时（及恢复联网时）重试注册，成功后补报排队成绩 */
+  var retryingSync = false, lastSyncTry = 0;
+  function retryPendingSync() {
+    if (!player.locked || !player.pendingSync || retryingSync) return;
+    var now = Date.now();
+    if (now - lastSyncTry < 10000) return;
+    lastSyncTry = now;
+    retryingSync = true;
+    var localName = player.name;
+    apiFetch("/api/my-name?player_id=" + encodeURIComponent(player.id) +
+      "&id=" + encodeURIComponent(player.id), null, 4000).then(function (r) {
+      var serverName = r.ok ? pickName(r.data) : "";
+      if (serverName) {
+        retryingSync = false;
+        lockNameLocally(serverName, false);
+        return null;
+      }
+      if (r.status === 0) { retryingSync = false; return null; } // 还没网，下次打开再试
+      return apiFetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: player.id, player_id: player.id, name: localName })
+      }, 4000);
+    }).then(function (r) {
+      if (!r) return;
+      retryingSync = false;
+      if (r.ok) {
+        lockNameLocally(pickName(r.data) || localName, false);
+        return;
+      }
+      var msg = r.data && (r.data.error || r.data.message) ? String(r.data.error || r.data.message) : "";
+      if (r.status === 409 || /taken|exists|duplicate|占用|已存在|重复/i.test(msg)) {
+        // 联网后发现名字已被别人占用：解锁，请重新选一个
+        player = { id: player.id, name: localName, locked: false, pendingSync: false };
+        savePlayer();
+        refreshPlayerUI();
+        openCreateName();
+        setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
+      }
+      // 其他失败保留 pendingSync，下次打开再重试
+    });
+  }
+  window.addEventListener("online", function () {
+    lastSyncTry = 0;
+    retryPendingSync();
+    flushQueue();
+  });
 
   /* ---------------- 启动 ---------------- */
   resize();

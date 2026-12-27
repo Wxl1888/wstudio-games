@@ -715,7 +715,7 @@
         <div class="name-actions">
           <button class="name-confirm" id="createConfirm" type="button" disabled>确认并锁定用户名</button>
         </div>
-        <p class="name-note">⚠️ <b>想好再确认</b>：用户名全网唯一，选定后不能自己更改。</p>
+        <p class="name-note">⚠️ <b>想好再确认</b>：用户名全网唯一，选定后不能自己更改。网络不通时可先本地锁定，联网后自动同步。</p>
       </div>
     </div>
 
@@ -818,12 +818,14 @@
           ? savedPlayer.name.trim() : '';
         var playerLocked = !!(savedPlayer && savedPlayer.locked && playerName &&
           typeof savedPlayer.id === 'string' && savedPlayer.id);
+        var playerPendingSync = !!(playerLocked && savedPlayer.pendingSync);
 
-        function savePlayer(name) {
+        function savePlayer(name, pendingSync) {
           playerName = name;
           playerLocked = true;
+          playerPendingSync = !!pendingSync;
           try {
-            localStorage.setItem(PLAYER_KEY, JSON.stringify({ id: playerId, name: name, locked: true }));
+            localStorage.setItem(PLAYER_KEY, JSON.stringify({ id: playerId, name: name, locked: true, pendingSync: !!pendingSync }));
             localStorage.setItem('wstudio-lb-name', name); // 兼容游戏旧昵称键
           } catch (e) { /* 存不了也只影响下次打开，本次照常 */ }
         }
@@ -831,6 +833,10 @@
         function renderPlayerBar() {
           playerNameEl.textContent = playerName;
           playerBar.hidden = false;
+          if (playerPendingSync && !pendingName) {
+            playerPendingEl.textContent = '⏳ 用户名已本地锁定，联网后自动同步';
+            playerPendingEl.hidden = false;
+          }
         }
 
         function setPending(name) {
@@ -851,7 +857,7 @@
         function apiFetch(path, options) {
           options = options || {};
           var controller = ('AbortController' in window) ? new AbortController() : null;
-          var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, options.timeoutMs || 8000) : null;
           var opts = { method: options.method || 'GET', headers: { 'Accept': 'application/json' } };
           if (options.body != null) {
             opts.headers['Content-Type'] = 'application/json';
@@ -884,8 +890,8 @@
           return len >= 2 && len <= 12 && NAME_RE.test(name);
         }
 
-        function makeNameField(input, countEl, statusEl, onChange) {
-          var field = { available: false, checkedName: '', checking: false, seq: 0, timer: null };
+        function makeNameField(input, countEl, statusEl, onChange, allowOffline) {
+          var field = { available: false, offline: false, checkedName: '', checking: false, seq: 0, timer: null };
           function setStatus(text, cls) {
             statusEl.textContent = text || '';
             statusEl.className = 'name-status' + (cls ? ' ' + cls : '');
@@ -896,6 +902,7 @@
             field.seq++;
             if (field.timer) clearTimeout(field.timer);
             field.available = false;
+            field.offline = false;
             field.checkedName = '';
             field.checking = false;
             input.value = value || '';
@@ -906,13 +913,13 @@
             countEl.textContent = Array.from(name).length + ' / 12';
             if (field.timer) clearTimeout(field.timer);
             if (!name) {
-              field.available = false; field.checkedName = '';
+              field.available = false; field.offline = false; field.checkedName = '';
               setStatus('', '');
               onChange();
               return;
             }
             if (!validName(name)) {
-              field.available = false; field.checkedName = '';
+              field.available = false; field.offline = false; field.checkedName = '';
               setStatus(Array.from(name).length < 2
                 ? '用户名至少 2 个字。'
                 : '只能用中文、字母、数字、下划线和连字符。', 'err');
@@ -920,7 +927,7 @@
               return;
             }
             if (playerLocked && name === playerName) {
-              field.available = false; field.checkedName = '';
+              field.available = false; field.offline = false; field.checkedName = '';
               setStatus('这就是你现在的用户名，换一个吧。', 'err');
               onChange();
               return;
@@ -930,7 +937,7 @@
               onChange();
               return;
             }
-            field.available = false;
+            field.available = false; field.offline = false;
             setStatus('正在查重…', 'wait');
             onChange();
             field.timer = setTimeout(function () { field.check(name); }, immediate ? 60 : 420);
@@ -938,7 +945,7 @@
           field.check = function (name) {
             var seq = ++field.seq;
             field.checking = true;
-            apiFetch('/api/name-check?name=' + encodeURIComponent(name)).then(function (r) {
+            apiFetch('/api/name-check?name=' + encodeURIComponent(name), { timeoutMs: 3000 }).then(function (r) {
               if (seq !== field.seq || field.name() !== name) return;
               field.checking = false;
               var d = r.data || {};
@@ -950,12 +957,13 @@
               else if (r.ok && d.ok === true) taken = false;
               if (taken === null) {
                 field.available = false; field.checkedName = '';
-                setStatus('暂时无法查重，请稍后再试。', 'err');
+                field.offline = !!allowOffline;
+                setStatus(allowOffline ? '网络不通，无法查重，可以先本地锁定，联网后自动同步。' : '暂时无法查重，请稍后再试。', allowOffline ? 'wait' : 'err');
               } else if (taken) {
-                field.available = false; field.checkedName = name;
+                field.available = false; field.offline = false; field.checkedName = name;
                 setStatus('❌「' + name + '」已被占用，换一个吧。', 'err');
               } else {
-                field.available = true; field.checkedName = name;
+                field.available = true; field.offline = false; field.checkedName = name;
                 setStatus('✅「' + name + '」可以使用', 'ok');
               }
               onChange();
@@ -963,7 +971,8 @@
               if (seq !== field.seq || field.name() !== name) return;
               field.checking = false;
               field.available = false; field.checkedName = '';
-              setStatus('网络连接失败，查重没成功，改一下名字或稍后再试。', 'err');
+              field.offline = !!allowOffline;
+              setStatus(allowOffline ? '网络不通，无法查重，可以先本地锁定，联网后自动同步。' : '网络连接失败，查重没成功，改一下名字或稍后再试。', allowOffline ? 'wait' : 'err');
               onChange();
             });
           };
@@ -1008,18 +1017,31 @@
           document.getElementById('createCount'),
           document.getElementById('createStatus'),
           function () {
-            createConfirm.disabled = !(createField.available && !createSubmitting);
-          }
+            createConfirm.disabled = !((createField.available || createField.offline) && !createSubmitting);
+            if (!createSubmitting) {
+              createConfirm.textContent = createField.offline ? '本地锁定并进入大厅' : '确认并锁定用户名';
+            }
+          },
+          true
         );
+
+        function localLockCreate(name) {
+          savePlayer(name, true);
+          renderPlayerBar();
+          closeNameOverlay(createOverlay);
+          showToast('网络不通，用户名已本地锁定，联网后自动同步');
+        }
 
         function submitCreate() {
           var name = createField.name();
-          if (!createField.available || createSubmitting) return;
+          if (!(createField.available || createField.offline) || createSubmitting) return;
+          if (createField.offline) { localLockCreate(name); return; }
           createSubmitting = true;
           createConfirm.disabled = true;
           createConfirm.textContent = '正在创建…';
           apiFetch('/api/register', {
             method: 'POST',
+            timeoutMs: 3000,
             body: { player_id: playerId, name: name }
           }).then(function (r) {
             createSubmitting = false;
@@ -1027,24 +1049,25 @@
             if (r.ok && !(r.data && r.data.ok === false)) {
               var finalName = (r.data && typeof r.data.name === 'string' && r.data.name)
                 ? r.data.name : name;
-              savePlayer(finalName);
+              savePlayer(finalName, false);
               renderPlayerBar();
               closeNameOverlay(createOverlay);
               showToast('🎉 用户名已锁定：' + finalName + '，三款游戏都用它上榜！');
               syncMyName();
             } else if (r.status === 409) {
-              createField.available = false;
+              createField.available = false; createField.offline = false;
               createField.setStatus('❌「' + name + '」刚被别人占用了，换一个吧。', 'err');
               createConfirm.disabled = true;
+            } else if (r.status >= 500 || !r.data) {
+              localLockCreate(name);
             } else {
               createField.setStatus(serverMessage(r.data, '创建失败，请稍后再试。'), 'err');
-              createConfirm.disabled = !createField.available;
+              createConfirm.disabled = !(createField.available || createField.offline);
             }
           }).catch(function () {
             createSubmitting = false;
             createConfirm.textContent = '确认并锁定用户名';
-            createField.setStatus('网络连接失败，用户名还没创建成功，请检查网络后重试。', 'err');
-            createConfirm.disabled = !createField.available;
+            localLockCreate(name);
           });
         }
         createConfirm.addEventListener('click', submitCreate);
@@ -1147,7 +1170,7 @@
           return '';
         }
 
-        function syncMyName() {
+        function syncMyName(fallbackWarning) {
           if (!playerLocked) return;
           apiFetch('/api/my-name?player_id=' + encodeURIComponent(playerId)).then(function (r) {
             if (!r.ok || !r.data || typeof r.data !== 'object') return;
@@ -1159,21 +1182,56 @@
             }
             var pending = extractPending(d);
             if (serverName && serverName !== playerName) {
-              savePlayer(serverName);
+              savePlayer(serverName, false);
               renderPlayerBar();
               if (pending === serverName) pending = '';
               setPending(pending);
               showToast('🎉 改名成功！你的用户名已更新为「' + serverName + '」');
             } else {
               setPending(pending === playerName ? '' : pending);
+              if (!pendingName && fallbackWarning) {
+                playerPendingEl.textContent = fallbackWarning;
+                playerPendingEl.hidden = false;
+              }
             }
-          }).catch(function () { /* 同步失败不打扰，下次进大厅再同步 */ });
+          }).catch(function () {
+            if (fallbackWarning && !pendingName) {
+              playerPendingEl.textContent = fallbackWarning;
+              playerPendingEl.hidden = false;
+            }
+          });
+        }
+
+        function retryPendingSync() {
+          apiFetch('/api/register', {
+            method: 'POST',
+            timeoutMs: 3000,
+            body: { player_id: playerId, name: playerName }
+          }).then(function (r) {
+            if (r.ok && !(r.data && r.data.ok === false)) {
+              var finalName = (r.data && typeof r.data.name === 'string' && r.data.name)
+                ? r.data.name : playerName;
+              savePlayer(finalName, false);
+              renderPlayerBar();
+              if (!pendingName) { playerPendingEl.hidden = true; playerPendingEl.textContent = ''; }
+              syncMyName();
+            } else if (r.status === 409) {
+              var warning = '⚠️ 用户名「' + playerName + '」已被占用，请申请改名';
+              playerPendingEl.textContent = warning;
+              playerPendingEl.hidden = false;
+              renameBtn.disabled = false;
+              renameBtn.textContent = '申请改名';
+              showToast('用户名「' + playerName + '」已被占用，请申请改名');
+              syncMyName(warning);
+            }
+            /* 其他失败保留 pendingSync，下次打开大厅再重试 */
+          }).catch(function () { /* 网络不通保留 pendingSync，下次再重试 */ });
         }
 
         /* ---- 启动：没锁定就先选用户名（老玩家预填旧昵称可改） ---- */
         if (playerLocked) {
           renderPlayerBar();
-          syncMyName();
+          if (playerPendingSync) retryPendingSync(); else syncMyName();
         } else {
           var prefill = Array.from(playerName).slice(0, 12).join('');
           if (prefill) {

@@ -849,7 +849,12 @@
         <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
         <ul class="changelog-list">
           <li>
-            <div class="changelog-meta"><span class="ver-chip">v1.9</span><span class="date">2026-12-28</span><span class="latest">最新</span></div>
+            <div class="changelog-meta"><span class="ver-chip">v1.10</span><span class="date">2026-12-28</span><span class="latest">最新</span></div>
+            <p class="changelog-title">不用联网也能选名进游戏</p>
+            <p class="changelog-desc">创建用户名不再联网查重挡人：没开 VPN、服务器连不上或超时，名字会先存在手机里锁定，马上就能玩；下次打开联网时自动把用户名同步到服务器。排行榜连不上时成绩照样先存手机，之后自动补报。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.9</span><span class="date">2026-12-28</span></div>
             <p class="changelog-title">用户名锁定，改名需申请</p>
             <p class="changelog-desc">第一次进入先选好自己的用户名（在大厅或直接打开游戏都可以），选定后锁定，排行榜和各款游戏共用这一个名字，游戏里不能再改。之后想改名，到游戏大厅提交申请，批准后打开游戏自动换成新名字。</p>
           </li>
@@ -1115,9 +1120,10 @@
          之后改名只能到大厅提交申请，批准后打开游戏自动同步新名，
          游戏内没有改名入口。账户存在 localStorage 的 wstudio_player，
          格式 {id, name, locked}，同一网址下各款 W 工作室游戏共用。
-         直接打开游戏、还没选过名（无 locked）时，先弹「创建你的用户名」：
-         查重 GET /api/name-check，确认 POST /api/register 注册锁定，
-         选好后才能开始。结算时成绩自动以该用户名上报，
+         直接打开游戏、还没选过名（无 locked）时，先弹「创建你的用户名」。
+         不做联网查重挡人：确认时尝试 POST /api/register 注册锁定，
+         服务器连不上/超时就先本地锁定（pendingSync）直接进游戏，
+         下次打开自动重试注册。结算时成绩自动以该用户名上报，
          服务器按 player_id 只保留最佳成绩。 */
       var WSTUDIO_API = "https://wstudio-lb.wxl050614.workers.dev";
       var PLAYER_KEY = "wstudio_player";
@@ -1149,7 +1155,7 @@
       function persistPlayer() {
         try {
           window.localStorage.setItem(PLAYER_KEY, JSON.stringify(
-            { id: PLAYER.id, name: PLAYER.name, locked: !!PLAYER.locked }));
+            { id: PLAYER.id, name: PLAYER.name, locked: !!PLAYER.locked, pendingSync: !!PLAYER.pendingSync }));
           // 兼容旧版排行榜昵称键，老版本打开也能认出这个名字
           window.localStorage.setItem("wstudio-lb-name", PLAYER.name);
         } catch (e) { /* 存不了也无妨，本次打开内账户照常有效 */ }
@@ -1167,8 +1173,10 @@
         if (!name) name = randomPlayerName();
         // 只有在大厅/游戏里正式选定并注册过的名字才算锁定
         var locked = !!(raw && raw.locked === true && sanitizePlayerName(raw.name));
-        var player = { id: id, name: name, locked: locked };
-        if (!raw || raw.id !== id || raw.name !== name || !!raw.locked !== locked) {
+        // 本地已锁定但还没同步到服务器（离线选名）：打开时重试注册
+        var pendingSync = !!(locked && raw && raw.pendingSync === true);
+        var player = { id: id, name: name, locked: locked, pendingSync: pendingSync };
+        if (!raw || raw.id !== id || raw.name !== name || !!raw.locked !== locked || !!raw.pendingSync !== pendingSync) {
           try { window.localStorage.setItem(PLAYER_KEY, JSON.stringify(player)); } catch (e) { /* 同上 */ }
         }
         return player;
@@ -1176,12 +1184,12 @@
       var PLAYER = loadOrCreatePlayer();
 
       /* 用户名接口：返回 {status, data}，HTTP 非 2xx 不抛错，交给调用方按状态提示 */
-      function playerApi(path, options) {
+      function playerApi(path, options, timeoutMs) {
         options = options || {};
         if (window.AbortController) {
           var ctrl = new AbortController();
           options.signal = ctrl.signal;
-          setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000);
+          setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, timeoutMs || 8000);
         }
         return fetch(WSTUDIO_API + path, options).then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
@@ -1202,7 +1210,8 @@
       /* 打开游戏时同步服务器上的用户名：改名申请批准后自动换新名；
          本机还没锁定时若服务器已有该账户的名字，直接认领锁定，不再弹窗 */
       function syncMyName() {
-        return playerApi("/api/my-name?player_id=" + encodeURIComponent(PLAYER.id))
+        if (PLAYER.pendingSync) return Promise.resolve(); // 本地待同步的名字优先，先重试注册
+        return playerApi("/api/my-name?player_id=" + encodeURIComponent(PLAYER.id), null, 4000)
           .then(function (res) {
             var serverName = sanitizePlayerName(res.data && res.data.name);
             if (!res.ok || !serverName) return;
@@ -1210,6 +1219,7 @@
             var wasLocked = PLAYER.locked;
             PLAYER.name = serverName;
             PLAYER.locked = true;
+            PLAYER.pendingSync = false;
             persistPlayer();
             if (S.mode === "menu") showStart(false);
             if (wasLocked) {
@@ -1220,8 +1230,55 @@
           .catch(function () { /* 服务器连不上就用本机名字，游戏照常玩 */ });
       }
 
-      /* 首次创建用户名弹窗：与大厅相同的流程——输入、查重、确认注册锁定后才能开始 */
-      function showUsernameSetup() {
+      /* 注册用户名到服务器：{ok:true,name} 成功 / {taken:true} 已被别人占用 /
+         {ok:false} 连不上或超时（调用方本地锁定先玩，pendingSync 待同步） */
+      function registerUsername(name) {
+        return playerApi("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ player_id: PLAYER.id, name: name })
+        }, 3500).then(function (res) {
+          if (res.ok && res.data.ok !== false) {
+            return { ok: true, name: sanitizePlayerName(res.data.name) || name };
+          }
+          if (res.status === 409 || nameCheckResult(res.data) === false) {
+            return { ok: false, taken: true };
+          }
+          return { ok: false };
+        }).catch(function () { return { ok: false }; });
+      }
+
+      /* 打开游戏时重试离线选定的用户名注册，全程后台进行、不挡玩家：
+         成功清掉 pendingSync；发现已被别人占用才解锁请玩家重选（游戏中不打断）；
+         还是连不上就保留 pendingSync，下次打开再试。 */
+      function retryPendingSync() {
+        if (!PLAYER.locked || !PLAYER.pendingSync) return Promise.resolve();
+        return registerUsername(PLAYER.name).then(function (r) {
+          if (r.ok) {
+            PLAYER.name = r.name;
+            PLAYER.pendingSync = false;
+            persistPlayer();
+            if (S.mode === "menu") showStart(false);
+            lbFlushQueue();
+            lbAutoSync(true);
+          } else if (r.taken) {
+            var takenName = PLAYER.name;
+            PLAYER.locked = false;
+            PLAYER.pendingSync = false;
+            persistPlayer();
+            if (S.mode === "menu") {
+              showUsernameSetup("「" + takenName + "」已被别人占用，换一个名字吧。");
+            } else {
+              toast("👤 「" + takenName + "」已被占用，回主界面请重新选名");
+            }
+          }
+          /* 连不上：什么都不做，本地名字照常用 */
+        });
+      }
+
+      /* 首次创建用户名弹窗：不联网查重、不挡玩家。输入即时本地校验，
+         确认时尝试注册；连不上/超时就本地锁定先玩，联网后自动同步。 */
+      function showUsernameSetup(notice) {
         S.mode = "menu";
         showOverlay(
           '<h1 class="display">创建你的用户名</h1>' +
@@ -1236,7 +1293,7 @@
             "</div>" +
             '<p class="username-status" id="usernameStatus" role="status"></p>' +
             '<button class="btn primary display username-confirm" id="usernameConfirmBtn" type="button">就用这个名字</button>' +
-            '<p class="username-hint">最多 12 个字，中英文、数字都可以 · 名字不能和别人重复</p>' +
+            '<p class="username-hint">最多 12 个字，中英文、数字都可以 · 不用联网也能选，选好先存在手机里</p>' +
           "</div>" +
           '<p class="game-declaration">W 工作室出品 · 本小游戏最终解释权与归属权归 W 工作室所有</p>'
         );
@@ -1244,54 +1301,20 @@
         var statusEl = $("usernameStatus");
         var confirmBtn = $("usernameConfirmBtn");
         if (!input || !statusEl || !confirmBtn) return;
-        var checkToken = 0;      // 只认最后一次查重的结果
-        var checkedName = "";    // 已查重的名字
-        var checkedAvailable = null;
         var submitting = false;
         function setStatus(text, kind) {
           statusEl.textContent = text;
           statusEl.className = "username-status" + (kind ? " " + kind : "");
         }
-        function refreshConfirm() {
+        function refreshLocal() {
           var name = sanitizePlayerName(input.value);
-          confirmBtn.disabled = submitting || !name ||
-            (checkedName === name && checkedAvailable === false);
-        }
-        function checkName() {
-          var name = sanitizePlayerName(input.value);
-          if (!name) {
-            checkedName = ""; checkedAvailable = null;
-            setStatus("先输入一个名字吧。", "");
-            refreshConfirm();
-            return;
+          confirmBtn.disabled = submitting || !name;
+          if (!submitting) {
+            if (name) setStatus("✓ 就叫「" + name + "」，点下面确认", "ok");
+            else setStatus("先输入一个名字吧。", "");
           }
-          var token = ++checkToken;
-          setStatus("正在检查「" + name + "」能不能用…", "");
-          playerApi("/api/name-check?name=" + encodeURIComponent(name))
-            .then(function (res) {
-              if (token !== checkToken) return;
-              var available = res.ok ? nameCheckResult(res.data) : null;
-              checkedName = name;
-              checkedAvailable = available;
-              if (available === true) setStatus("✓ 「" + name + "」可以用", "ok");
-              else if (available === false) setStatus("「" + name + "」已被占用，换一个吧。", "bad");
-              else setStatus("暂时查不了，点确认时再验证。", "");
-              refreshConfirm();
-            })
-            .catch(function () {
-              if (token !== checkToken) return;
-              checkedName = name;
-              checkedAvailable = null;
-              setStatus("服务器连接中，点确认时再验证。", "");
-              refreshConfirm();
-            });
         }
-        var checkTimer = null;
-        input.addEventListener("input", function () {
-          refreshConfirm();
-          if (checkTimer) clearTimeout(checkTimer);
-          checkTimer = setTimeout(checkName, 450);
-        });
+        input.addEventListener("input", refreshLocal);
         input.addEventListener("keydown", function (e) {
           e.stopPropagation();
           if (e.key === "Enter") { e.preventDefault(); submitUsername(); }
@@ -1300,55 +1323,43 @@
         if (diceBtn) diceBtn.addEventListener("click", function () {
           input.value = randomPlayerName();
           input.focus();
-          checkName();
+          refreshLocal();
         });
         function submitUsername() {
           var name = sanitizePlayerName(input.value);
           if (!name || submitting) return;
-          if (checkedName === name && checkedAvailable === false) {
-            setStatus("「" + name + "」已被占用，换一个吧。", "bad");
-            input.focus();
-            return;
-          }
           submitting = true;
-          refreshConfirm();
-          setStatus("正在创建用户名…", "");
-          playerApi("/api/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ player_id: PLAYER.id, name: name })
-          }).then(function (res) {
+          confirmBtn.disabled = true;
+          setStatus("正在保存用户名…", "");
+          registerUsername(name).then(function (r) {
             submitting = false;
-            if (res.ok && res.data.ok !== false) {
-              PLAYER.name = sanitizePlayerName(res.data.name) || name;
-              PLAYER.locked = true;
-              persistPlayer();
-              showStart(false);
-              toast("👤 欢迎，「" + PLAYER.name + "」！");
-              lbFlushQueue();
-              lbAutoSync(false);
+            if (r.taken) {
+              /* 服务器明确说重名（说明连得上），请玩家当场换一个 */
+              setStatus("「" + name + "」已被占用，换一个吧。", "bad");
+              confirmBtn.disabled = false;
+              input.focus();
+              input.select();
               return;
             }
-            if (res.status === 409 || nameCheckResult(res.data) === false) {
-              checkedName = name;
-              checkedAvailable = false;
-              setStatus("「" + name + "」已被占用，换一个吧。", "bad");
-            } else {
-              setStatus("创建失败，检查网络后再点一次确认。", "bad");
-            }
-            refreshConfirm();
-            input.focus();
-          }).catch(function () {
-            submitting = false;
-            setStatus("服务器暂时连不上，稍后再点一次确认。", "bad");
-            refreshConfirm();
-            input.focus();
+            /* 成功，或连不上/超时：都本地锁定直接进游戏，
+               后者标记 pendingSync，下次打开联网时自动重试注册 */
+            PLAYER.name = r.ok ? r.name : name;
+            PLAYER.locked = true;
+            PLAYER.pendingSync = !r.ok;
+            persistPlayer();
+            showStart(false);
+            toast(r.ok
+              ? "👤 欢迎，「" + PLAYER.name + "」！"
+              : "👤 已本地保存「" + PLAYER.name + "」，联网后自动同步");
+            lbFlushQueue();
+            lbAutoSync(false);
           });
         }
         confirmBtn.addEventListener("click", function () { ensureAudio(); submitUsername(); });
         input.focus();
         input.select();
-        checkName();
+        refreshLocal();
+        if (notice) setStatus(notice, "bad");
       }
 
       /* 开始界面存档面板里的用户名行：只显示锁定名字，游戏内不能改 */
@@ -1356,7 +1367,8 @@
         return '<div class="account-row">' +
           '<span class="account-name"><span>👤 ' + playerEscape(PLAYER.name) + "</span>" +
             '<span class="account-lock" aria-label="用户名已锁定">🔒</span></span>' +
-          '<span class="account-note">改名请到大厅申请</span>' +
+          '<span class="account-note">' +
+            (PLAYER.pendingSync ? "已本地保存，联网后自动同步" : "改名请到大厅申请") + "</span>" +
         "</div>";
       }
 
@@ -2490,7 +2502,7 @@
               '<span>🏆 排行榜</span><span aria-hidden="true">›</span>' +
             "</button>" +
             '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
-              '<span class="ver-chip">v1.9</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+              '<span class="ver-chip">v1.10</span><span>更新日志</span><span aria-hidden="true">›</span>' +
             "</button>" +
             (progress && !confirmReset
               ? '<button class="reset-btn" id="resetBtn">清除存档重新开始</button>'
@@ -3744,7 +3756,7 @@
       updateHUD();
       setObjective();
       showStart();
-      syncMyName(); // 同步已批准的新名（或认领服务器上已有的用户名）
+      retryPendingSync().then(syncMyName); // 先重试离线选名的注册，再同步已批准的新名
       lbFlushQueue();
       lbAutoSync(false); // 老成绩还没同步到榜单的，打开即自动补报
       resize();
