@@ -822,7 +822,7 @@ function continueGame() {
    游戏结束自动上报 POST /api/score {game, name, score, extra, player_id}，
    服务器按 player_id 只保留最佳成绩，不再弹昵称输入。
    连不上不卡游戏：成绩存本地待补报，下次打开自动重试。主人模式绝不上报。 */
-const LB_API = 'https://wstudio.go.altare.global';
+const LB_API = 'https://wstudio-lb.wxl050614.workers.dev';
 var ACCOUNT_KEY = "wstudio_player";
 var LB_NAME_KEY = "wstudio-lb-name-v1"; /* 旧版昵称键：迁移用，并保持同步 */
 var LB_PENDING_KEY = "wstudio-xingguo-lb-pending-v1";
