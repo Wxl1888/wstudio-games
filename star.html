@@ -180,6 +180,42 @@
   .save-info[hidden] { display: none; }
   .save-info b { color: #ffe9a8; font-variant-numeric: tabular-nums; }
   .save-info .save-time { color: #b9c3f2; font-size: 12px; }
+  /* ---------- 自动玩家账户 ---------- */
+  .account-box { width: min(330px, 100%); }
+  .account-chip {
+    width: 100%; min-height: 46px; padding: 6px 12px 6px 8px;
+    display: flex; align-items: center; gap: 9px;
+    border-radius: 999px; cursor: pointer;
+    font: inherit; text-align: left; color: #eef1ff;
+    background: rgba(255, 255, 255, .09);
+    border: 1px solid rgba(255, 233, 168, .45);
+    touch-action: manipulation;
+  }
+  .account-chip:active { transform: translateY(1px); }
+  .account-avatar {
+    flex: 0 0 auto; width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border-radius: 50%; font-size: 17px;
+    background: linear-gradient(180deg, #ffe9a8, #ffb52e);
+  }
+  .account-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .account-main b {
+    font-size: 14.5px; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .account-main small { font-size: 11px; color: #b9c3f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .account-edit { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: #ffe9a8; }
+  .account-form { display: flex; gap: 7px; margin-top: 8px; }
+  .account-form[hidden] { display: none; }
+  .account-form input {
+    flex: 1 1 auto; min-width: 0; min-height: 40px;
+    padding: 8px 12px; border-radius: 999px;
+    font: inherit; font-size: 15px; color: #fff;
+    background: rgba(16, 20, 52, .72);
+    border: 1px solid rgba(255, 201, 77, .75);
+    outline: none; user-select: text; -webkit-user-select: text;
+  }
+  .account-form input::placeholder { color: #9aa6dd; }
   /* ---------- 更新日志 ---------- */
   .changelog-btn {
     display: inline-flex; align-items: center; gap: 7px;
@@ -270,6 +306,12 @@
     border: 1px solid rgba(255,255,255,.12);
   }
   .rank-row.top1 { border-color: rgba(255, 201, 77, .7); background: rgba(255, 201, 77, .14); }
+  .rank-row.mine { border-color: rgba(127, 224, 168, .8); background: rgba(61, 187, 122, .16); }
+  .rank-me {
+    margin-left: 6px; padding: 0 6px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 800; color: #07351c; background: #7fe0a8;
+    vertical-align: 1px;
+  }
   .rank-no { flex: 0 0 34px; text-align: center; font-size: 16px; font-weight: 800; color: #ffe9a8; font-variant-numeric: tabular-nums; }
   .rank-main { flex: 1 1 auto; min-width: 0; }
   .rank-name { font-size: 14.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -286,18 +328,7 @@
   }
   .lb-submit[hidden] { display: none; }
   .lb-submit-title { font-size: 14px; font-weight: 800; color: #ffe9a8; letter-spacing: .04em; }
-  .lb-form { display: flex; gap: 7px; margin-top: 9px; }
-  .lb-form[hidden] { display: none; }
-  .lb-form input {
-    flex: 1 1 auto; min-width: 0; min-height: 42px;
-    padding: 8px 12px; border-radius: 999px;
-    font: inherit; font-size: 15px; color: #fff;
-    background: rgba(16, 20, 52, .65);
-    border: 1px solid rgba(255,255,255,.35);
-    outline: none; user-select: text; -webkit-user-select: text;
-  }
-  .lb-form input:focus { border-color: rgba(255, 201, 77, .85); }
-  .lb-form input::placeholder { color: #9aa6dd; }
+  .lb-account { margin-top: 5px; font-size: 13.5px; font-weight: 700; color: #fff; }
   .lb-btn {
     flex: 0 0 auto; min-height: 42px; padding: 8px 16px;
     border: 0; border-radius: 999px; cursor: pointer;
@@ -442,14 +473,29 @@
     <div class="overlay" id="startOverlay">
       <h1>星果合成<br>大作战</h1>
       <p>拖动选位置，<b>松手掉落</b>星果。两个相同的碰到一起，就会合成更大的星果！一路合到 <b>黄金星果王</b>，别让果堆冲过红线哦。</p>
+      <div class="account-box">
+        <button class="account-chip" id="accountChip" type="button" aria-label="玩家账户，点击改名" aria-expanded="false">
+          <span class="account-avatar" aria-hidden="true">👤</span>
+          <span class="account-main">
+            <b id="accountName">玩家</b>
+            <small id="accountMeta">自动账户 · 点按改名</small>
+          </span>
+          <span class="account-edit">改名</span>
+        </button>
+        <div class="account-form" id="accountForm" hidden>
+          <input id="accountNameInput" type="text" maxlength="12" placeholder="新昵称（最多12字）" autocomplete="off" aria-label="新昵称">
+          <button class="lb-btn" id="accountSaveBtn" type="button">保存</button>
+          <button class="lb-btn ghost" id="accountCancelBtn" type="button">取消</button>
+        </div>
+      </div>
       <div class="save-info" id="saveInfo" hidden></div>
       <button class="big-btn" id="continueBtn" type="button" hidden>继续游戏</button>
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
       <div class="start-links">
         <button class="changelog-btn" id="rankBtn" type="button" aria-haspopup="dialog">🏆 排行榜</button>
-        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.4</span></button>
+        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.5</span></button>
       </div>
-      <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>存档保存在这台设备上，换设备不互通</p>
+      <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>账户与存档保存在这台设备上，换设备不互通</p>
     </div>
 
     <div class="overlay changelog-overlay" id="changelogOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
@@ -460,8 +506,12 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.4</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
-            <p>新增全网排行榜：结算时填昵称上报成绩，开始界面可看前 50 名；服务器连不上时成绩先存本地，下次打开自动补报。</p>
+            <div class="changelog-meta"><b>v1.5</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <p>打开即自动创建玩家账户，成绩自动上榜：不用注册、不用填昵称，开始界面点账户就能改名。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.4</b><time datetime="2026-12-28">2026-12-28</time></div>
+            <p>新增全网排行榜：开始界面可看前 50 名；服务器连不上时成绩先存本地，下次打开自动补报。</p>
           </article>
           <article class="changelog-item">
             <div class="changelog-meta"><b>v1.3</b><time datetime="2026-12-27">2026-12-27</time></div>
@@ -500,12 +550,8 @@
       <p class="final-score">本局得分<br><strong id="finalScore">0</strong></p>
       <p id="overDetail"></p>
       <div class="lb-submit" id="lbSubmitBox" hidden>
-        <div class="lb-submit-title">🏆 上报全网排行榜</div>
-        <div class="lb-form" id="lbForm">
-          <input id="lbNameInput" type="text" maxlength="12" placeholder="填个昵称（最多12字）" autocomplete="off" aria-label="排行榜昵称">
-          <button class="lb-btn" id="lbSubmitBtn" type="button">上报</button>
-          <button class="lb-btn ghost" id="lbSkipBtn" type="button">跳过</button>
-        </div>
+        <div class="lb-submit-title">🏆 成绩自动上榜</div>
+        <div class="lb-account" id="lbAccount"></div>
         <div class="lb-status" id="lbStatus" role="status"></div>
       </div>
       <button class="big-btn" id="againBtn" type="button">再来一局</button>
@@ -769,17 +815,121 @@ function continueGame() {
   sfx("click");
 }
 
-/* ---------------- 全网排行榜 ----------------
-   服务器通了即上线：上报 POST /api/score，榜单 GET /api/leaderboard。
-   连不上不卡游戏：榜单面板友好提示，成绩存本地待补报，下次打开自动重试。
-   主人模式绝不上报。 */
+/* ---------------- 自动玩家账户 + 全网排行榜 ----------------
+   首次打开自动生成账户 {id: UUID, name: 随机昵称} 存 localStorage
+   键 wstudio_player（与森林寻宝共用，同一设备两款游戏同一账户），
+   不弹窗、不注册；开始界面点账户可改名（最长 12 字）。
+   游戏结束自动上报 POST /api/score {game, name, score, extra, player_id}，
+   服务器按 player_id 只保留最佳成绩，不再弹昵称输入。
+   连不上不卡游戏：成绩存本地待补报，下次打开自动重试。主人模式绝不上报。 */
 const LB_API = 'https://wstudio.go.altare.global';
-var LB_NAME_KEY = "wstudio-lb-name-v1";
+var ACCOUNT_KEY = "wstudio_player";
+var LB_NAME_KEY = "wstudio-lb-name-v1"; /* 旧版昵称键：迁移用，并保持同步 */
 var LB_PENDING_KEY = "wstudio-xingguo-lb-pending-v1";
 var lbEls = {};
-["rankOverlay", "rankList", "lbSubmitBox", "lbForm", "lbNameInput", "lbSubmitBtn", "lbSkipBtn", "lbStatus"]
+["rankOverlay", "rankList", "lbSubmitBox", "lbAccount", "lbStatus",
+ "accountChip", "accountName", "accountMeta", "accountForm",
+ "accountNameInput", "accountSaveBtn", "accountCancelBtn"]
   .forEach(function (id) { lbEls[id] = document.getElementById(id); });
 var lbSnapshot = null; /* 本局结算快照 {score, extra}，上报时不受后续操作影响 */
+
+/* ---- 账户：首次打开自动创建，之后一直用同一个 ---- */
+function cleanPlayerName(name) {
+  return Array.from(String(name == null ? "" : name).replace(/[\u0000-\u001f\u007f<>]/g, "").trim())
+    .slice(0, 12).join("");
+}
+function randomPlayerId() {
+  if (window.crypto && crypto.randomUUID) {
+    try { return crypto.randomUUID(); } catch (e) { /* 走兜底 */ }
+  }
+  var bytes = new Uint8Array(16), i;
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; /* UUID v4 标记 */
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  var hex = Array.prototype.map.call(bytes, function (b) {
+    return ("0" + b.toString(16)).slice(-2);
+  }).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) +
+         "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+function randomPlayerName() {
+  var heads = ["小", "大", "快乐的", "勇敢的", "闪亮的", "机灵的", "甜甜的", "圆圆的"];
+  var cores = ["狐狸", "星果", "熊猫", "兔子", "猫咪", "企鹅", "松鼠", "考拉", "小鹿", "海豚", "蜜桃", "柠檬"];
+  var num = 100 + Math.floor(Math.random() * 900);
+  return cleanPlayerName(heads[Math.floor(Math.random() * heads.length)] +
+    cores[Math.floor(Math.random() * cores.length)] + num);
+}
+function savePlayerAccount() {
+  try {
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(playerAccount));
+    localStorage.setItem(LB_NAME_KEY, playerAccount.name);
+  } catch (e) { /* 存不了就只在本页有效，不影响游玩 */ }
+}
+function loadOrCreatePlayer() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
+    if (saved && typeof saved.id === "string" && saved.id && cleanPlayerName(saved.name)) {
+      return { id: saved.id, name: cleanPlayerName(saved.name) };
+    }
+  } catch (e) { /* 账户数据损坏就重新生成 */ }
+  var account = { id: randomPlayerId(), name: lbSavedName() || randomPlayerName() };
+  try {
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+    localStorage.setItem(LB_NAME_KEY, account.name);
+  } catch (e) { /* 忽略 */ }
+  return account;
+}
+var playerAccount = loadOrCreatePlayer();
+
+function renderPlayerAccount() {
+  lbEls.accountName.textContent = "👤 " + playerAccount.name;
+  lbEls.accountMeta.textContent = "自动账户 · ID " +
+    playerAccount.id.replace(/-/g, "").slice(0, 6).toUpperCase() + " · 点按改名";
+  lbEls.lbAccount.textContent = "👤 " + playerAccount.name;
+}
+function closeAccountForm() {
+  lbEls.accountForm.hidden = true;
+  lbEls.accountChip.setAttribute("aria-expanded", "false");
+}
+function openAccountForm() {
+  lbEls.accountNameInput.value = playerAccount.name;
+  lbEls.accountForm.hidden = false;
+  lbEls.accountChip.setAttribute("aria-expanded", "true");
+  lbEls.accountNameInput.focus();
+  lbEls.accountNameInput.select();
+}
+function saveAccountName() {
+  var name = cleanPlayerName(lbEls.accountNameInput.value);
+  if (!name) { lbEls.accountNameInput.focus(); return; }
+  playerAccount.name = name;
+  savePlayerAccount();
+  /* 待补报的旧成绩也换上新昵称 */
+  var pending = lbLoadPending(), changed = false;
+  pending.forEach(function (entry) {
+    if (!entry.player_id || entry.player_id === playerAccount.id) {
+      entry.player_id = playerAccount.id;
+      entry.name = name;
+      changed = true;
+    }
+  });
+  if (changed) lbSavePending(pending);
+  renderPlayerAccount();
+  closeAccountForm();
+  sfx("click");
+}
+lbEls.accountChip.addEventListener("click", function () {
+  ensureAudio();
+  if (lbEls.accountForm.hidden) openAccountForm(); else closeAccountForm();
+});
+lbEls.accountSaveBtn.addEventListener("click", saveAccountName);
+lbEls.accountCancelBtn.addEventListener("click", closeAccountForm);
+lbEls.accountNameInput.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); saveAccountName(); }
+  else if (e.key === "Escape") { e.preventDefault(); closeAccountForm(); }
+  e.stopPropagation(); /* 打字时空格/方向键不触发游戏操作 */
+});
+renderPlayerAccount();
 
 function lbFetch(path, options) {
   options = options || {};
@@ -809,7 +959,7 @@ function lbLoadPending() {
   try {
     var arr = JSON.parse(localStorage.getItem(LB_PENDING_KEY) || "[]");
     return Array.isArray(arr) ? arr.filter(function (e) {
-      return e && e.name && isFinite(e.score) && e.score > 0;
+      return e && (e.name || e.player_id) && isFinite(e.score) && e.score > 0;
     }) : [];
   } catch (e) { return []; }
 }
@@ -827,6 +977,10 @@ function lbFlushPending() {
   var arr = lbLoadPending();
   if (!arr.length) return;
   var entry = arr[0];
+  /* 旧版待补报没有账户 id，补上当前账户再报 */
+  if (!entry.player_id) entry.player_id = playerAccount.id;
+  if (!entry.name) entry.name = playerAccount.name;
+  if (!entry.game) entry.game = "star";
   lbPostScore(entry).then(function () {
     lbSavePending(lbLoadPending().slice(1));
     lbFlushPending();
@@ -835,60 +989,53 @@ function lbFlushPending() {
 function lbSavedName() {
   try { return (localStorage.getItem(LB_NAME_KEY) || "").slice(0, 12); } catch (e) { return ""; }
 }
-/* 结算时准备上报区：分数>0 且非主人模式才显示 */
+/* 结算即自动上报：分数>0 且非主人模式，用自动账户直接报，不弹昵称输入 */
 function lbSetupSubmit() {
-  lbSnapshot = { score: score, extra: "最高合成 Lv." + (maxTierReached + 1) };
+  lbSnapshot = { score: score, extra: "最高合成 Lv." + (maxTierReached + 1), submitted: false };
   var show = score > 0 && !OWNER_MODE;
   lbEls.lbSubmitBox.hidden = !show;
   if (!show) return;
-  lbEls.lbForm.hidden = false;
-  lbEls.lbStatus.textContent = "";
-  lbEls.lbSubmitBtn.disabled = false;
-  lbEls.lbNameInput.value = lbSavedName();
+  renderPlayerAccount();
+  lbEls.lbStatus.textContent = "正在自动上报成绩…";
+  lbDoSubmit();
 }
 function lbDoSubmit() {
-  if (!lbSnapshot || OWNER_MODE) return;
-  var name = lbEls.lbNameInput.value.trim().slice(0, 12);
-  if (!name) {
-    lbEls.lbStatus.textContent = "先填个昵称再上报，或者点「跳过」。";
-    lbEls.lbNameInput.focus();
-    return;
-  }
-  try { localStorage.setItem(LB_NAME_KEY, name); } catch (e) { /* 记不住昵称不影响上报 */ }
-  var entry = { game: "star", name: name, score: lbSnapshot.score, extra: lbSnapshot.extra };
-  lbEls.lbSubmitBtn.disabled = true;
-  lbEls.lbStatus.textContent = "上报中…";
+  if (!lbSnapshot || lbSnapshot.submitted || OWNER_MODE) return;
+  lbSnapshot.submitted = true; /* 一局只自动报一次 */
+  var entry = {
+    game: "star",
+    name: playerAccount.name,
+    score: lbSnapshot.score,
+    extra: lbSnapshot.extra,
+    player_id: playerAccount.id
+  };
+  lbEls.lbStatus.textContent = "正在自动上报成绩…";
   lbPostScore(entry).then(function (data) {
     var rank = data && (data.rank || data.position || data.place);
-    lbEls.lbForm.hidden = true;
     if (rank) {
-      lbEls.lbStatus.textContent = "🏆 已上榜！全网第 " + rank + " 名";
+      lbEls.lbStatus.textContent = "🏆 已自动上榜！全网第 " + rank + " 名";
       return;
     }
-    /* 服务端没回名次就拉榜单自己找 */
+    /* 服务端没回名次就拉榜单，按 player_id 找自己 */
     lbFetch("/api/leaderboard?game=star&limit=50").then(function (d) {
       var rows = (d && d.rows) || [], found = 0;
       for (var i = 0; i < rows.length; i++) {
-        if (rows[i].name === entry.name && Number(rows[i].score) === entry.score) { found = i + 1; break; }
+        if ((rows[i].player_id && rows[i].player_id === entry.player_id) ||
+            (rows[i].name === entry.name && Number(rows[i].score) >= entry.score)) {
+          found = i + 1; break;
+        }
       }
       lbEls.lbStatus.textContent = found
-        ? "🏆 已上榜！全网第 " + found + " 名"
-        : "🏆 成绩已上报，点「看排行榜」瞧瞧名次";
+        ? "🏆 已自动上榜！全网第 " + found + " 名"
+        : "🏆 成绩已自动上报，点「看排行榜」瞧瞧名次";
     }).catch(function () {
-      lbEls.lbStatus.textContent = "🏆 成绩已上报！";
+      lbEls.lbStatus.textContent = "🏆 成绩已自动上报！";
     });
   }).catch(function () {
-    lbQueuePending(entry);
-    lbEls.lbForm.hidden = true;
+    lbQueuePending(entry); /* 失败入队，下次打开自动补报 */
     lbEls.lbStatus.textContent = "服务器暂时连不上，成绩已存到本地，下次打开游戏会自动补报。";
   });
 }
-lbEls.lbSubmitBtn.addEventListener("click", lbDoSubmit);
-lbEls.lbSkipBtn.addEventListener("click", function () { lbEls.lbSubmitBox.hidden = true; });
-lbEls.lbNameInput.addEventListener("keydown", function (e) {
-  if (e.key === "Enter") { e.preventDefault(); lbDoSubmit(); }
-  e.stopPropagation(); /* 打字时空格/方向键不触发游戏操作 */
-});
 
 /* 榜单面板 */
 function lbRenderMsg(html, withRetry) {
@@ -912,14 +1059,15 @@ function lbLoadBoard() {
   lbFetch("/api/leaderboard?game=star&limit=50").then(function (data) {
     var rows = (data && data.rows) || [];
     if (!rows.length) {
-      lbRenderMsg("还没有人上榜，<br>打完一局上报成绩，拿下第一名！", false);
+      lbRenderMsg("还没有人上榜，<br>打完一局成绩自动上榜，拿下第一名！", false);
       return;
     }
     lbEls.rankList.innerHTML = "";
     var medals = ["🥇", "🥈", "🥉"];
     rows.slice(0, 50).forEach(function (row, i) {
       var item = document.createElement("div");
-      item.className = "rank-row" + (i === 0 ? " top1" : "");
+      var isMine = !!(row.player_id && row.player_id === playerAccount.id);
+      item.className = "rank-row" + (i === 0 ? " top1" : "") + (isMine ? " mine" : "");
       var no = document.createElement("div");
       no.className = "rank-no";
       no.textContent = medals[i] || String(i + 1);
@@ -928,6 +1076,12 @@ function lbLoadBoard() {
       var nm = document.createElement("div");
       nm.className = "rank-name";
       nm.textContent = String(row.name == null ? "无名玩家" : row.name);
+      if (isMine) {
+        var me = document.createElement("span");
+        me.className = "rank-me";
+        me.textContent = "我";
+        nm.appendChild(me);
+      }
       var ex = document.createElement("div");
       ex.className = "rank-extra";
       var extraText = row.extra ? String(row.extra) : "";
