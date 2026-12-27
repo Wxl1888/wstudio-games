@@ -205,17 +205,38 @@
   }
   .account-main small { font-size: 11px; color: #b9c3f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .account-edit { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: #ffe9a8; }
-  .account-form { display: flex; gap: 7px; margin-top: 8px; }
-  .account-form[hidden] { display: none; }
-  .account-form input {
-    flex: 1 1 auto; min-width: 0; min-height: 40px;
-    padding: 8px 12px; border-radius: 999px;
-    font: inherit; font-size: 15px; color: #fff;
+  /* ---------- 创建用户名弹窗（首次进入，选定即锁定） ---------- */
+  .name-overlay { z-index: 7; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .78); }
+  .name-card {
+    width: min(340px, 100%);
+    display: flex; flex-direction: column; gap: 11px;
+    padding: 20px 18px 16px;
+    border-radius: 20px; text-align: center;
+    background: linear-gradient(180deg, #2a3268, #1e2450);
+    border: 1px solid rgba(255, 201, 77, .5);
+    box-shadow: 0 22px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .name-card h2 { margin: 0; font-size: 22px; letter-spacing: .06em; color: #ffe9a8; }
+  .name-card p { margin: 0 auto; font-size: 13.5px; line-height: 1.65; }
+  .name-card input {
+    width: 100%; min-height: 46px;
+    padding: 10px 14px; border-radius: 999px; text-align: center;
+    font: inherit; font-size: 17px; font-weight: 700; color: #fff;
     background: rgba(16, 20, 52, .72);
     border: 1px solid rgba(255, 201, 77, .75);
     outline: none; user-select: text; -webkit-user-select: text;
   }
-  .account-form input::placeholder { color: #9aa6dd; }
+  .name-card input::placeholder { color: #9aa6dd; font-weight: 400; font-size: 15px; }
+  .name-status { min-height: 20px; font-size: 13px; line-height: 1.5; color: #eef1ff; }
+  .name-status.ok { color: #7fe0a8; }
+  .name-status.bad { color: #ffb3b3; }
+  .name-skip {
+    align-self: center; padding: 4px 10px;
+    border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 12.5px; color: #b9c3f2; text-decoration: underline;
+    touch-action: manipulation;
+  }
+  .name-skip[hidden] { display: none; }
   /* ---------- 更新日志 ---------- */
   .changelog-btn {
     display: inline-flex; align-items: center; gap: 7px;
@@ -474,26 +495,21 @@
       <h1>星果合成<br>大作战</h1>
       <p>拖动选位置，<b>松手掉落</b>星果。两个相同的碰到一起，就会合成更大的星果！一路合到 <b>黄金星果王</b>，别让果堆冲过红线哦。</p>
       <div class="account-box">
-        <button class="account-chip" id="accountChip" type="button" aria-label="玩家账户，点击改名" aria-expanded="false">
+        <button class="account-chip" id="accountChip" type="button" aria-label="玩家用户名">
           <span class="account-avatar" aria-hidden="true">👤</span>
           <span class="account-main">
-            <b id="accountName">玩家</b>
-            <small id="accountMeta">自动账户 · 点按改名</small>
+            <b id="accountName">未创建用户名</b>
+            <small id="accountMeta">改名请到大厅申请</small>
           </span>
-          <span class="account-edit">改名</span>
+          <span class="account-edit" id="accountLock">🔒</span>
         </button>
-        <div class="account-form" id="accountForm" hidden>
-          <input id="accountNameInput" type="text" maxlength="12" placeholder="新昵称（最多12字）" autocomplete="off" aria-label="新昵称">
-          <button class="lb-btn" id="accountSaveBtn" type="button">保存</button>
-          <button class="lb-btn ghost" id="accountCancelBtn" type="button">取消</button>
-        </div>
       </div>
       <div class="save-info" id="saveInfo" hidden></div>
       <button class="big-btn" id="continueBtn" type="button" hidden>继续游戏</button>
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
       <div class="start-links">
         <button class="changelog-btn" id="rankBtn" type="button" aria-haspopup="dialog">🏆 排行榜</button>
-        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.5</span></button>
+        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.6</span></button>
       </div>
       <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>账户与存档保存在这台设备上，换设备不互通</p>
     </div>
@@ -506,7 +522,11 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.5</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <div class="changelog-meta"><b>v1.6</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <p>用户名锁定，改名需申请：第一次进入选好用户名后锁定，排行榜都用这个名字；想改名请到游戏大厅提交申请。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.5</b><time datetime="2026-12-28">2026-12-28</time></div>
             <p>打开即自动创建玩家账户，成绩自动上榜：不用注册、不用填昵称，开始界面点账户就能改名。</p>
           </article>
           <article class="changelog-item">
@@ -542,6 +562,17 @@
         </div>
         <div class="rank-list" id="rankList"></div>
         <button class="big-btn changelog-close-btn" id="rankOkBtn" type="button">知道了</button>
+      </div>
+    </div>
+
+    <div class="overlay name-overlay" id="nameOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+      <div class="name-card">
+        <h2 id="nameTitle">👤 创建用户名</h2>
+        <p>第一次进入，先选好你的用户名（最多 12 字）。<br><b>选定后锁定</b>，以后改名需要到游戏大厅提交申请。</p>
+        <input id="nameInput" type="text" maxlength="12" placeholder="输入用户名" autocomplete="off" aria-label="用户名">
+        <div class="name-status" id="nameStatus" role="status"></div>
+        <button class="big-btn" id="nameConfirmBtn" type="button">确认并锁定</button>
+        <button class="name-skip" id="nameSkipBtn" type="button" hidden>网络不通，先玩游戏，稍后创建</button>
       </div>
     </div>
 
@@ -815,25 +846,27 @@ function continueGame() {
   sfx("click");
 }
 
-/* ---------------- 自动玩家账户 + 全网排行榜 ----------------
-   首次打开自动生成账户 {id: UUID, name: 随机昵称} 存 localStorage
-   键 wstudio_player（与森林寻宝共用，同一设备两款游戏同一账户），
-   不弹窗、不注册；开始界面点账户可改名（最长 12 字）。
+/* ---------------- 用户名锁定制 + 全网排行榜 ----------------
+   首次进入弹窗选用户名：查重 GET /api/name-check?name=，确认后
+   POST /api/register {player_id, name} 注册并锁定，本地存
+   {id, name, locked:true}（键 wstudio_player，与大厅/其他游戏共用）。
+   锁定后游戏内不能改名，改名到大厅提交申请；每次打开
+   GET /api/my-name?player_id= 同步服务器上的最新用户名（申请通过后生效）。
    游戏结束自动上报 POST /api/score {game, name, score, extra, player_id}，
-   服务器按 player_id 只保留最佳成绩，不再弹昵称输入。
-   连不上不卡游戏：成绩存本地待补报，下次打开自动重试。主人模式绝不上报。 */
+   服务器按 player_id 只保留最佳成绩。连不上不卡游戏：成绩存本地待补报。
+   主人模式不弹窗、不上报。 */
 const LB_API = 'https://wstudio-lb.wxl050614.workers.dev';
 var ACCOUNT_KEY = "wstudio_player";
 var LB_NAME_KEY = "wstudio-lb-name-v1"; /* 旧版昵称键：迁移用，并保持同步 */
 var LB_PENDING_KEY = "wstudio-xingguo-lb-pending-v1";
 var lbEls = {};
 ["rankOverlay", "rankList", "lbSubmitBox", "lbAccount", "lbStatus",
- "accountChip", "accountName", "accountMeta", "accountForm",
- "accountNameInput", "accountSaveBtn", "accountCancelBtn"]
+ "accountChip", "accountName", "accountMeta", "accountLock",
+ "nameOverlay", "nameInput", "nameStatus", "nameConfirmBtn", "nameSkipBtn"]
   .forEach(function (id) { lbEls[id] = document.getElementById(id); });
 var lbSnapshot = null; /* 本局结算快照 {score, extra}，上报时不受后续操作影响 */
 
-/* ---- 账户：首次打开自动创建，之后一直用同一个 ---- */
+/* ---- 账户：id 首次生成；用户名选定注册后锁定 ---- */
 function cleanPlayerName(name) {
   return Array.from(String(name == null ? "" : name).replace(/[\u0000-\u001f\u007f<>]/g, "").trim())
     .slice(0, 12).join("");
@@ -863,73 +896,187 @@ function randomPlayerName() {
 function savePlayerAccount() {
   try {
     localStorage.setItem(ACCOUNT_KEY, JSON.stringify(playerAccount));
-    localStorage.setItem(LB_NAME_KEY, playerAccount.name);
+    if (playerAccount.name) localStorage.setItem(LB_NAME_KEY, playerAccount.name);
   } catch (e) { /* 存不了就只在本页有效，不影响游玩 */ }
 }
 function loadOrCreatePlayer() {
   try {
     var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
-    if (saved && typeof saved.id === "string" && saved.id && cleanPlayerName(saved.name)) {
-      return { id: saved.id, name: cleanPlayerName(saved.name) };
+    if (saved && typeof saved.id === "string" && saved.id) {
+      return {
+        id: saved.id,
+        name: cleanPlayerName(saved.name),
+        locked: saved.locked === true && !!cleanPlayerName(saved.name)
+      };
     }
   } catch (e) { /* 账户数据损坏就重新生成 */ }
-  var account = { id: randomPlayerId(), name: lbSavedName() || randomPlayerName() };
-  try {
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
-    localStorage.setItem(LB_NAME_KEY, account.name);
-  } catch (e) { /* 忽略 */ }
+  /* 未锁定：旧昵称或随机名只作弹窗预填建议，确认注册后才算数 */
+  var account = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(), locked: false };
+  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); } catch (e) { /* 忽略 */ }
   return account;
 }
 var playerAccount = loadOrCreatePlayer();
 
 function renderPlayerAccount() {
-  lbEls.accountName.textContent = "👤 " + playerAccount.name;
-  lbEls.accountMeta.textContent = "自动账户 · ID " +
-    playerAccount.id.replace(/-/g, "").slice(0, 6).toUpperCase() + " · 点按改名";
-  lbEls.lbAccount.textContent = "👤 " + playerAccount.name;
+  if (playerAccount.locked) {
+    lbEls.accountName.textContent = "👤 " + playerAccount.name + "（锁定）";
+    lbEls.accountMeta.textContent = "改名请到大厅申请";
+    lbEls.accountLock.textContent = "🔒";
+    lbEls.accountChip.setAttribute("aria-label", "用户名 " + playerAccount.name + "，已锁定，改名请到大厅申请");
+    lbEls.lbAccount.textContent = "👤 " + playerAccount.name + "（锁定）";
+  } else {
+    lbEls.accountName.textContent = "👤 未创建用户名";
+    lbEls.accountMeta.textContent = "点按创建，选定后锁定";
+    lbEls.accountLock.textContent = "创建";
+    lbEls.accountChip.setAttribute("aria-label", "未创建用户名，点按创建");
+    lbEls.lbAccount.textContent = "👤 未创建用户名";
+  }
 }
-function closeAccountForm() {
-  lbEls.accountForm.hidden = true;
-  lbEls.accountChip.setAttribute("aria-expanded", "false");
-}
-function openAccountForm() {
-  lbEls.accountNameInput.value = playerAccount.name;
-  lbEls.accountForm.hidden = false;
-  lbEls.accountChip.setAttribute("aria-expanded", "true");
-  lbEls.accountNameInput.focus();
-  lbEls.accountNameInput.select();
-}
-function saveAccountName() {
-  var name = cleanPlayerName(lbEls.accountNameInput.value);
-  if (!name) { lbEls.accountNameInput.focus(); return; }
-  playerAccount.name = name;
-  savePlayerAccount();
-  /* 待补报的旧成绩也换上新昵称 */
+/* 待补报成绩换上当前锁定用户名 */
+function syncPendingName() {
   var pending = lbLoadPending(), changed = false;
   pending.forEach(function (entry) {
     if (!entry.player_id || entry.player_id === playerAccount.id) {
       entry.player_id = playerAccount.id;
-      entry.name = name;
+      entry.name = playerAccount.name;
       changed = true;
     }
   });
   if (changed) lbSavePending(pending);
+}
+function applyLockedName(name) {
+  playerAccount.name = cleanPlayerName(name);
+  playerAccount.locked = true;
+  savePlayerAccount();
+  syncPendingName();
   renderPlayerAccount();
-  closeAccountForm();
-  sfx("click");
+  lbEls.nameOverlay.hidden = true;
+}
+
+/* ---- 创建用户名弹窗：查重 + 注册锁定 ---- */
+var nameCheckTimer = null, nameCheckedFor = "", nameBusy = false;
+function setNameStatus(text, kind) {
+  lbEls.nameStatus.textContent = text || "";
+  lbEls.nameStatus.className = "name-status" + (kind ? " " + kind : "");
+}
+function openNameModal() {
+  if (playerAccount.locked || OWNER_MODE) return;
+  lbEls.nameInput.value = playerAccount.name || "";
+  setNameStatus("选好后点「确认并锁定」，之后改名需到大厅申请。", "");
+  lbEls.nameSkipBtn.hidden = true;
+  lbEls.nameOverlay.hidden = false;
+  setTimeout(function () { lbEls.nameInput.focus(); lbEls.nameInput.select(); }, 60);
+  if (lbEls.nameInput.value) scheduleNameCheck();
+}
+function nameTaken(data) {
+  return !!(data && (data.taken === true || data.exists === true || data.available === false));
+}
+function nameAvailable(data) {
+  return !!(data && (data.available === true || data.ok === true) && !nameTaken(data));
+}
+function checkName(name) {
+  return lbFetchRaw("/api/name-check?name=" + encodeURIComponent(name)).then(function (r) {
+    if (r.status === 409) return "taken";
+    if (r.status < 200 || r.status >= 300) throw new Error("http " + r.status);
+    if (nameTaken(r.data)) return "taken";
+    if (nameAvailable(r.data)) return "ok";
+    return "ok"; /* 服务器没明确说占用，就交给注册接口把关 */
+  });
+}
+function scheduleNameCheck() {
+  clearTimeout(nameCheckTimer);
+  var name = cleanPlayerName(lbEls.nameInput.value);
+  nameCheckedFor = "";
+  if (!name) { setNameStatus("请输入用户名（最多 12 字）。", ""); return; }
+  setNameStatus("正在检查「" + name + "」能不能用…", "");
+  nameCheckTimer = setTimeout(function () {
+    checkName(name).then(function (result) {
+      if (cleanPlayerName(lbEls.nameInput.value) !== name) return; /* 已改输入，旧结果作废 */
+      if (result === "taken") setNameStatus("❌「" + name + "」已被占用，换一个吧。", "bad");
+      else { nameCheckedFor = name; setNameStatus("✅「" + name + "」可以使用。", "ok"); }
+    }).catch(function () {
+      if (cleanPlayerName(lbEls.nameInput.value) !== name) return;
+      setNameStatus("网络不通，暂时查不了，点确认会再试一次。", "bad");
+      lbEls.nameSkipBtn.hidden = false;
+    });
+  }, 500);
+}
+function confirmName() {
+  if (nameBusy || playerAccount.locked) return;
+  var name = cleanPlayerName(lbEls.nameInput.value);
+  if (!name) { setNameStatus("请输入用户名（最多 12 字）。", "bad"); lbEls.nameInput.focus(); return; }
+  lbEls.nameInput.value = name;
+  nameBusy = true;
+  lbEls.nameConfirmBtn.disabled = true;
+  setNameStatus("正在注册「" + name + "」…", "");
+  var register = function () {
+    return lbFetchRaw("/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player_id: playerAccount.id, id: playerAccount.id, name: name })
+    });
+  };
+  var preCheck = nameCheckedFor === name ? Promise.resolve("ok") : checkName(name);
+  preCheck.then(function (result) {
+    if (result === "taken") throw { taken: true };
+    return register();
+  }).then(function (r) {
+    if (r.status === 409 || nameTaken(r.data)) throw { taken: true };
+    if (r.status < 200 || r.status >= 300) {
+      throw { msg: (r.data && (r.data.error || r.data.message)) || ("http " + r.status) };
+    }
+    applyLockedName((r.data && cleanPlayerName(r.data.name)) || name);
+    sfx("click");
+    setTimeout(lbFlushPending, 300); /* 之前攒的成绩补报上榜 */
+  }).catch(function (err) {
+    if (err && err.taken) {
+      nameCheckedFor = "";
+      setNameStatus("❌「" + name + "」已被占用，换一个吧。", "bad");
+    } else {
+      setNameStatus("注册失败（" + ((err && err.msg) || "网络不通") + "），检查网络后再点确认。", "bad");
+      lbEls.nameSkipBtn.hidden = false; /* 服务器不通时不把人锁在门外 */
+    }
+  }).then(function () {
+    nameBusy = false;
+    lbEls.nameConfirmBtn.disabled = false;
+  });
 }
 lbEls.accountChip.addEventListener("click", function () {
   ensureAudio();
-  if (lbEls.accountForm.hidden) openAccountForm(); else closeAccountForm();
+  if (!playerAccount.locked) openNameModal(); /* 已锁定：游戏内不改名 */
 });
-lbEls.accountSaveBtn.addEventListener("click", saveAccountName);
-lbEls.accountCancelBtn.addEventListener("click", closeAccountForm);
-lbEls.accountNameInput.addEventListener("keydown", function (e) {
-  if (e.key === "Enter") { e.preventDefault(); saveAccountName(); }
-  else if (e.key === "Escape") { e.preventDefault(); closeAccountForm(); }
+lbEls.nameInput.addEventListener("input", scheduleNameCheck);
+lbEls.nameInput.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); confirmName(); }
   e.stopPropagation(); /* 打字时空格/方向键不触发游戏操作 */
 });
+lbEls.nameConfirmBtn.addEventListener("click", confirmName);
+lbEls.nameSkipBtn.addEventListener("click", function () {
+  lbEls.nameOverlay.hidden = true; /* 本次先玩，下次打开还会提醒创建 */
+  sfx("click");
+});
 renderPlayerAccount();
+
+/* 打开时同步服务器用户名：改名申请通过后这里自动换新名；
+   本地还没锁定时若服务器已有名字（大厅注册过）直接锁定，不再弹窗。 */
+function syncMyName() {
+  if (OWNER_MODE) return Promise.resolve(false);
+  return lbFetchRaw("/api/my-name?player_id=" + encodeURIComponent(playerAccount.id))
+    .then(function (r) {
+      var name = r.data && cleanPlayerName(r.data.name);
+      if (r.status >= 200 && r.status < 300 && name) {
+        if (!playerAccount.locked || name !== playerAccount.name) applyLockedName(name);
+        return true;
+      }
+      return false;
+    }).catch(function () { return false; });
+}
+function initAccountGate() {
+  if (OWNER_MODE) return; /* 主人模式不弹窗 */
+  syncMyName().then(function (synced) {
+    if (!synced && !playerAccount.locked) openNameModal();
+  });
+}
 
 function lbFetch(path, options) {
   options = options || {};
@@ -943,6 +1090,25 @@ function lbFetch(path, options) {
     if (timer) clearTimeout(timer);
     if (!res.ok) throw new Error("http " + res.status);
     return res.json().catch(function () { return {}; });
+  }, function (err) {
+    if (timer) clearTimeout(timer);
+    throw err;
+  });
+}
+/* 带状态码的请求：查重/注册要区分「已被占用(409)」和网络失败 */
+function lbFetchRaw(path, options) {
+  options = options || {};
+  var ctrl = null, timer = null;
+  if (window.AbortController) {
+    ctrl = new AbortController();
+    options.signal = ctrl.signal;
+    timer = setTimeout(function () { ctrl.abort(); }, 7000);
+  }
+  return fetch(LB_API + path, options).then(function (res) {
+    if (timer) clearTimeout(timer);
+    return res.json().catch(function () { return {}; }).then(function (data) {
+      return { status: res.status, data: data || {} };
+    });
   }, function (err) {
     if (timer) clearTimeout(timer);
     throw err;
@@ -973,13 +1139,13 @@ function lbQueuePending(entry) {
 }
 /* 打开页面时把待补报的成绩逐条重试，成功的移除，失败的留着下次再试 */
 function lbFlushPending() {
-  if (OWNER_MODE) return;
+  if (OWNER_MODE || !playerAccount.locked) return; /* 没锁定用户名先不报，创建后自动补报 */
+  syncPendingName();
   var arr = lbLoadPending();
   if (!arr.length) return;
   var entry = arr[0];
-  /* 旧版待补报没有账户 id，补上当前账户再报 */
-  if (!entry.player_id) entry.player_id = playerAccount.id;
-  if (!entry.name) entry.name = playerAccount.name;
+  entry.player_id = playerAccount.id;
+  entry.name = playerAccount.name;
   if (!entry.game) entry.game = "star";
   lbPostScore(entry).then(function () {
     lbSavePending(lbLoadPending().slice(1));
@@ -989,13 +1155,23 @@ function lbFlushPending() {
 function lbSavedName() {
   try { return (localStorage.getItem(LB_NAME_KEY) || "").slice(0, 12); } catch (e) { return ""; }
 }
-/* 结算即自动上报：分数>0 且非主人模式，用自动账户直接报，不弹昵称输入 */
+/* 结算即自动上报：分数>0 且非主人模式，用锁定用户名直接报；
+   还没创建用户名就先存本地，创建锁定后自动补报。 */
 function lbSetupSubmit() {
   lbSnapshot = { score: score, extra: "最高合成 Lv." + (maxTierReached + 1), submitted: false };
   var show = score > 0 && !OWNER_MODE;
   lbEls.lbSubmitBox.hidden = !show;
   if (!show) return;
   renderPlayerAccount();
+  if (!playerAccount.locked) {
+    lbSnapshot.submitted = true;
+    lbQueuePending({
+      game: "star", name: playerAccount.name, score: lbSnapshot.score,
+      extra: lbSnapshot.extra, player_id: playerAccount.id
+    });
+    lbEls.lbStatus.textContent = "成绩已先存好，创建并锁定用户名后自动上榜。";
+    return;
+  }
   lbEls.lbStatus.textContent = "正在自动上报成绩…";
   lbDoSubmit();
 }
@@ -1763,7 +1939,8 @@ document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 var keys = {};
 document.addEventListener("keydown", function (e) {
   var tag = e.target && e.target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return; /* 填昵称时不触发游戏按键 */
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return; /* 填用户名时不触发游戏按键 */
+  if (!lbEls.nameOverlay.hidden) return; /* 创建用户名弹窗开着时不能绕过开局 */
   if (e.key === " " || e.key === "ArrowDown") {
     e.preventDefault();
     if (state === "ready") { if (loadSaveData()) continueGame(); else startGame(); }
@@ -1937,6 +2114,7 @@ function initOwnerMode() {
 updateHud();
 refreshStartOverlay(); /* 打开界面：显示最高分与上局存档入口 */
 setTimeout(lbFlushPending, 1500); /* 待补报成绩自动重试（等主人模式校验先完成） */
+setTimeout(initAccountGate, 700); /* 同步服务器用户名；没锁定的弹创建弹窗（等主人模式校验先完成） */
 </script>
 </body>
 </html>

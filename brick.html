@@ -90,11 +90,18 @@
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
     margin-bottom: 10px; font-size: 14px;
   }
-  #playerNameBtn {
-    min-height: 38px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  .player-chip, #createNameBtn {
+    min-height: 38px; padding: 6px 14px; border-radius: 999px;
     border: 1px solid rgba(255,215,94,.55); background: rgba(255,215,94,.12);
     color: #ffe9a8; font-size: 15px; font-weight: 800; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 4px;
   }
+  #createNameBtn { cursor: pointer; }
+  .rename-note { flex-basis: 100%; font-size: 11.5px; color: #8b96d8; margin-top: -2px; }
+  #nameHint { min-height: 20px; margin: 8px 2px 0; font-size: 13px; color: #9aa6e8; text-align: left; }
+  #nameHint.ok { color: #5eeaa0; }
+  #nameHint.err { color: #ff8fa5; }
+  .name-actions .btn-primary:disabled { opacity: .55; }
   .high-chip {
     padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.09);
     border: 1px solid rgba(255,255,255,.16); font-size: 14px;
@@ -231,8 +238,10 @@
       <h1>无尽打砖块</h1>
       <p class="tagline">砖块不断下压 · 球速越来越快 — 你能撑到第几波？</p>
       <div class="player-line">
-        <button id="playerNameBtn" type="button" title="点击改名">👤 <span id="playerName">玩家</span> ✏️</button>
+        <span id="playerChip" class="player-chip" title="用户名已锁定">👤 <span id="playerName">玩家</span> 🔒</span>
+        <button id="createNameBtn" type="button" style="display:none">👤 创建用户名</button>
         <span class="high-chip">🏅 最高记录 <b id="startHigh">0</b></span>
+        <span id="renameNote" class="rename-note">改名请到大厅申请</span>
       </div>
       <button id="startBtn" class="btn-primary" type="button">开始游戏</button>
       <div class="btn-row">
@@ -291,6 +300,13 @@
         <h2>📋 更新日志</h2>
         <p class="sub">《无尽打砖块》 · W工作室</p>
         <div class="log-item">
+          <b>v1.2</b> · 2026-12-28
+          <ul>
+            <li>用户名锁定，改名需申请：第一次进入先创建用户名并锁定，之后不能直接修改；需要改名请到游戏大厅提交申请，获批后打开游戏会自动同步新用户名</li>
+            <li>创建时自动查重，用户名全网唯一，与 W工作室其他游戏共用</li>
+          </ul>
+        </div>
+        <div class="log-item" style="margin-top:12px">
           <b>v1.1</b> · 2026-12-28
           <ul>
             <li>难度提升：砖块下压、球速更快——砖阵每隔几秒整体下移一行并补新行，压到挡板线扣命</li>
@@ -312,15 +328,16 @@
       </div>
     </div>
 
-    <!-- 改名 -->
-    <div id="nameModal" class="modal" role="dialog" aria-label="修改昵称">
+    <!-- 创建用户名（首次进入，创建后锁定） -->
+    <div id="nameModal" class="modal" role="dialog" aria-label="创建用户名">
       <div class="sheet">
-        <h2>✏️ 修改昵称</h2>
-        <p class="sub">排行榜上显示的名字，最多 12 个字</p>
-        <input id="nameInput" type="text" maxlength="12" autocomplete="off" placeholder="输入新昵称" />
+        <h2>👤 创建用户名</h2>
+        <p class="sub">第一次进入先选好用户名，创建后锁定 🔒<br>之后不能直接修改，改名需要到游戏大厅提交申请。最多 12 个字，全网唯一。</p>
+        <input id="nameInput" type="text" maxlength="12" autocomplete="off" placeholder="输入用户名" />
+        <p id="nameHint"></p>
         <div class="name-actions">
-          <button class="btn-ghost" type="button" data-close="nameModal">取消</button>
-          <button id="nameSaveBtn" class="btn-primary" type="button">保存</button>
+          <button id="nameLaterBtn" class="btn-ghost" type="button">稍后再说</button>
+          <button id="nameSaveBtn" class="btn-primary" type="button">确认创建</button>
         </div>
       </div>
     </div>
@@ -332,7 +349,7 @@
 <script>
 (function () {
   "use strict";
-  var API_BASE = "https://wstudio-lb.wxl050614.workers.dev";
+  var LB_API = "https://wstudio-lb.wxl050614.workers.dev";
   var OWNER_HASH = "259f118d51e70940845a7883d6b4e5c4214a4b748f2c2ac6d064b22d8468be67";
   var isOwner = false;
 
@@ -353,12 +370,54 @@
   }
   var player = null;
   try { player = JSON.parse(localStorage.getItem("wstudio_player") || "null"); } catch (e) { player = null; }
-  if (!player || !player.id || !player.name) {
-    player = { id: makeUUID(), name: randomNickname() };
-    try { localStorage.setItem("wstudio_player", JSON.stringify(player)); } catch (e) {}
+  if (!player || !player.id) {
+    // 首次进入：先生成账户 id 和一个建议名，待用户在弹窗里确认创建后才锁定
+    player = { id: makeUUID(), name: (player && player.name) || randomNickname(), locked: false };
+    savePlayer();
+  } else if (!player.name) {
+    player = { id: player.id, name: randomNickname(), locked: false };
+    savePlayer();
+  } else {
+    player = { id: player.id, name: player.name, locked: player.locked === true };
   }
   function savePlayer() {
     try { localStorage.setItem("wstudio_player", JSON.stringify(player)); } catch (e) {}
+  }
+  function cleanName(v) {
+    return String(v == null ? "" : v).replace(/[<>&"']/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
+  }
+  /* 排行榜/用户名接口：统一超时与 JSON 解析，失败返回 {ok:false} 不抛错 */
+  function apiFetch(path, options) {
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 7000) : null;
+    var opts = options || {};
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(LB_API + path, opts).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      return { ok: false, status: 0, data: null };
+    });
+  }
+  function pickName(data) {
+    if (!data) return "";
+    if (typeof data === "string") return cleanName(data);
+    var inner = data.player || data.data || data;
+    return cleanName(inner.name || inner.username || inner.nickname || "");
+  }
+  function pickAvailable(data) {
+    if (!data || typeof data !== "object") return null;
+    var d = data.data && typeof data.data === "object" ? data.data : data;
+    if (d.available === true || d.exists === false || d.taken === false || d.free === true) return true;
+    if (d.available === false || d.exists === true || d.taken === true || d.free === false) return false;
+    if (d.ok === true) return true;
+    if (d.ok === false) return false;
+    return null;
   }
 
   /* ---------------- 最高记录 ---------------- */
@@ -379,7 +438,7 @@
   function postScore(payload) {
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-    return fetch(API_BASE + "/api/score", {
+    return fetch(LB_API + "/api/score", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -392,9 +451,16 @@
       return false;
     });
   }
+  function updateQueuedNames() {
+    var q = loadQueue(), changed = false;
+    q.forEach(function (item) {
+      if (item && item.name !== player.name) { item.name = player.name; changed = true; }
+    });
+    if (changed) saveQueue(q);
+  }
   var flushing = false;
   function flushQueue() {
-    if (flushing) return;
+    if (flushing || !player.locked) return; // 未锁定用户名前先排队，创建后统一上报
     var q = loadQueue();
     if (!q.length) return;
     flushing = true;
@@ -703,7 +769,14 @@
     comboVal.textContent = combo >= 2 ? "🔥连击 " + combo + " · x" + comboMult() : "";
     $("startHigh").textContent = high;
   }
-  function refreshPlayerUI() { $("playerName").textContent = player.name; }
+  function refreshPlayerUI() {
+    $("playerName").textContent = player.name;
+    $("playerChip").style.display = player.locked ? "" : "none";
+    $("createNameBtn").style.display = player.locked ? "none" : "";
+    $("renameNote").textContent = player.locked
+      ? "用户名已锁定 · 改名请到大厅申请"
+      : "用户名创建后锁定 · 改名需到大厅申请";
+  }
 
   /* ---------------- 特效 ---------------- */
   function burst(x, y, color, n) {
@@ -1487,7 +1560,7 @@
     flushQueue();
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 7000) : null;
-    fetch(API_BASE + "/api/leaderboard?game=brick&limit=50", {
+    fetch(LB_API + "/api/leaderboard?game=brick&limit=50", {
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       if (timer) clearTimeout(timer);
@@ -1495,7 +1568,7 @@
       return res.json();
     }).then(function (data) {
       var list = Array.isArray(data) ? data
-        : (data.leaderboard || data.data || data.scores || data.list || []);
+        : (data.rows || data.leaderboard || data.data || data.scores || data.list || []);
       renderLeaderboard(list);
     }).catch(function () {
       if (timer) clearTimeout(timer);
@@ -1562,32 +1635,120 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (btn) {
     btn.addEventListener("click", function () { $(btn.getAttribute("data-close")).classList.remove("show"); });
   });
-  ["lbModal", "logModal", "nameModal"].forEach(function (id) {
+  ["lbModal", "logModal"].forEach(function (id) {
     $(id).addEventListener("click", function (e) {
       if (e.target === $(id)) $(id).classList.remove("show");
     });
   });
 
-  /* ---------------- 改名 ---------------- */
-  $("playerNameBtn").addEventListener("click", function () {
-    $("nameInput").value = player.name;
+  /* ---------------- 用户名锁定：首次创建 / 同步新名 ---------------- */
+  var nameCheckToken = 0, nameCheckTimer = null, creatingName = false;
+  function setNameHint(text, cls) {
+    var hint = $("nameHint");
+    hint.textContent = text || "";
+    hint.className = cls || "";
+  }
+  function openCreateName() {
+    if (player.locked) return;
+    $("nameInput").value = player.name || "";
+    setNameHint("");
     $("nameModal").classList.add("show");
     setTimeout(function () { $("nameInput").focus(); $("nameInput").select(); }, 60);
-  });
-  function saveName() {
-    var v = $("nameInput").value.replace(/[<>\s]+/g, " ").trim().slice(0, 12);
-    if (v) {
-      player.name = v;
-      savePlayer();
-      refreshPlayerUI();
-    }
-    $("nameModal").classList.remove("show");
   }
-  $("nameSaveBtn").addEventListener("click", saveName);
+  function closeCreateName() { $("nameModal").classList.remove("show"); }
+  function checkNameAvailable(name) {
+    return apiFetch("/api/name-check?name=" + encodeURIComponent(name) +
+      "&player_id=" + encodeURIComponent(player.id) +
+      "&id=" + encodeURIComponent(player.id)).then(function (r) {
+      return r.ok ? pickAvailable(r.data) : null; // 查重不可用时交给注册接口把关
+    });
+  }
+  $("createNameBtn").addEventListener("click", openCreateName);
+  $("nameLaterBtn").addEventListener("click", closeCreateName);
+  $("nameInput").addEventListener("input", function () {
+    var name = cleanName($("nameInput").value);
+    var token = ++nameCheckToken;
+    if (nameCheckTimer) clearTimeout(nameCheckTimer);
+    if (!name) { setNameHint(""); return; }
+    setNameHint("正在查重…");
+    nameCheckTimer = setTimeout(function () {
+      checkNameAvailable(name).then(function (available) {
+        if (token !== nameCheckToken || creatingName) return;
+        if (available === true) setNameHint("✓ 这个用户名可用", "ok");
+        else if (available === false) setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
+        else setNameHint("");
+      });
+    }, 500);
+  });
+  function submitCreateName() {
+    if (creatingName || player.locked) return;
+    var name = cleanName($("nameInput").value);
+    if (!name) { setNameHint("先输入一个用户名吧", "err"); $("nameInput").focus(); return; }
+    creatingName = true;
+    nameCheckToken++;
+    var btn = $("nameSaveBtn");
+    btn.disabled = true;
+    btn.textContent = "创建中…";
+    setNameHint("正在查重…");
+    function finish() {
+      creatingName = false;
+      btn.disabled = false;
+      btn.textContent = "确认创建";
+    }
+    checkNameAvailable(name).then(function (available) {
+      if (available === false) {
+        finish();
+        setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
+        return null;
+      }
+      setNameHint("正在创建…");
+      return apiFetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: player.id, player_id: player.id, name: name })
+      });
+    }).then(function (r) {
+      if (!r) return;
+      finish();
+      if (r.ok) {
+        player = { id: player.id, name: pickName(r.data) || name, locked: true };
+        savePlayer();
+        refreshPlayerUI();
+        updateQueuedNames();
+        closeCreateName();
+        flushQueue();
+        return;
+      }
+      var msg = r.data && (r.data.error || r.data.message) ? String(r.data.error || r.data.message) : "";
+      if (r.status === 409 || /taken|exists|duplicate|占用|已存在|重复/i.test(msg)) {
+        setNameHint("✗ 这个用户名已被占用，换一个吧", "err");
+      } else {
+        setNameHint("创建失败，网络或服务器暂时不可用，可稍后再试", "err");
+      }
+    });
+  }
+  $("nameSaveBtn").addEventListener("click", submitCreateName);
   $("nameInput").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") saveName();
+    if (e.key === "Enter") submitCreateName();
     e.stopPropagation();
   });
+  /* 打开时同步服务器上的用户名（大厅改名获批后自动生效；已在别处创建则直接锁定） */
+  function syncMyName() {
+    if (!player.id) return;
+    apiFetch("/api/my-name?player_id=" + encodeURIComponent(player.id) +
+      "&id=" + encodeURIComponent(player.id)).then(function (r) {
+      if (!r.ok) return;
+      var serverName = pickName(r.data);
+      if (!serverName) return;
+      if (player.locked && serverName === player.name) return;
+      player = { id: player.id, name: serverName, locked: true };
+      savePlayer();
+      refreshPlayerUI();
+      updateQueuedNames();
+      closeCreateName();
+      flushQueue();
+    });
+  }
 
   /* ---------------- 启动 ---------------- */
   resize();
@@ -1596,6 +1757,8 @@
   state = "start";
   showOnly("startScreen");
   updateHUD();
+  if (!player.locked) openCreateName();
+  syncMyName();
   flushQueue();
   requestAnimationFrame(frame);
 })();

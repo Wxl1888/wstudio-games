@@ -90,6 +90,44 @@
       }
       .declare-short .seal { width: 30px; height: 30px; font-size: 17px; border-radius: 7px; }
 
+      /* ---------- 玩家用户名条 ---------- */
+      .player-bar {
+        margin: 14px auto 0; max-width: 640px;
+        display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px;
+        padding: 8px 14px; border-radius: 999px;
+        border: 1px solid rgba(120,220,165,.45);
+        background: rgba(8,24,16,.78);
+        box-shadow: 0 6px 20px rgba(0,0,0,.4);
+        font-size: 14px; color: #e9f2dd;
+      }
+      .player-bar[hidden] { display: none; }
+      .player-id { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+      .player-id b {
+        font-size: 15.5px; color: #fdf6e0; letter-spacing: .03em;
+        max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .lock-tag {
+        font-size: 11px; font-weight: 700; color: #a9e6c3;
+        padding: 2px 8px; border-radius: 999px;
+        background: rgba(120,220,165,.12); border: 1px solid rgba(120,220,165,.4);
+        white-space: nowrap;
+      }
+      .rename-btn {
+        min-height: 32px; padding: 5px 14px; border-radius: 999px;
+        font-size: 12.5px; font-weight: 900; letter-spacing: .06em;
+        color: #f6dc96; background: rgba(232,196,106,.1);
+        border: 1.5px solid rgba(232,196,106,.55);
+        transition: background .15s ease, transform .14s ease;
+      }
+      .rename-btn:hover:not(:disabled) { background: rgba(232,196,106,.2); }
+      .rename-btn:active:not(:disabled) { transform: scale(.96); }
+      .rename-btn:disabled { opacity: .55; cursor: default; }
+      .player-pending {
+        flex-basis: 100%; text-align: center;
+        font-size: 12px; color: #ffd98a; letter-spacing: .04em;
+      }
+      .player-pending[hidden] { display: none; }
+
       /* ---------- 游戏列表 ---------- */
       .lobby {
         flex: 1; width: 100%; max-width: 1040px;
@@ -183,6 +221,121 @@
       }
       .lb-btn:hover { background: rgba(232,196,106,.16); border-color: rgba(232,196,106,.85); }
       .lb-btn:active { transform: scale(.97); }
+
+      /* ---------- 用户名弹窗（创建 / 申请改名） ---------- */
+      body.modal-open { overflow: hidden; }
+      .name-overlay {
+        position: fixed; inset: 0; z-index: 60;
+        display: flex; align-items: center; justify-content: center;
+        padding: 18px;
+        background: rgba(3,9,6,.78);
+        -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+        opacity: 0; visibility: hidden;
+        transition: opacity .2s ease, visibility .2s ease;
+      }
+      .name-overlay[hidden] { display: none; }
+      .name-overlay.show { opacity: 1; visibility: visible; }
+      .name-panel {
+        width: min(430px, 100%); max-height: min(90dvh, 660px); overflow-y: auto;
+        border-radius: 20px; padding: 22px 22px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: linear-gradient(180deg, #12271b, #0a1a12);
+        border: 1.5px solid rgba(232,196,106,.55);
+        box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,230,160,.25);
+        transform: translateY(10px) scale(.985);
+        transition: transform .2s ease;
+      }
+      .name-overlay.show .name-panel { transform: none; }
+      .name-head { display: flex; align-items: center; gap: 12px; }
+      .name-head .seal { width: 38px; height: 38px; font-size: 21px; border-radius: 9px; }
+      .name-head h2 {
+        margin: 0; flex: 1; min-width: 0;
+        font-weight: 900; font-size: 22px; letter-spacing: .08em; color: #fdf6e0;
+      }
+      .name-head h2 small {
+        display: block; margin-top: 2px;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        font-size: 11.5px; font-weight: 400; letter-spacing: .14em; color: #a9b89c;
+      }
+      .name-close {
+        flex: none; width: 38px; height: 38px; border-radius: 11px;
+        display: grid; place-items: center;
+        font-size: 17px; line-height: 1; color: #e6dcc0;
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+      }
+      .name-close:active { transform: scale(.94); }
+      .name-desc { margin: 14px 0 0; font-size: 13.5px; line-height: 1.75; color: #cfd8c2; }
+      .name-desc b { color: #ffe9b0; }
+      .name-current {
+        margin: 14px 0 0; padding: 10px 14px; border-radius: 12px;
+        background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1);
+        font-size: 13.5px; color: #a9b89c;
+      }
+      .name-current b { color: #fdf6e0; font-size: 15px; }
+      .name-label {
+        display: block; margin: 16px 0 7px;
+        font-size: 13px; font-weight: 900; letter-spacing: .1em; color: #f6dc96;
+      }
+      .name-input, .name-reason {
+        width: 100%; border-radius: 13px;
+        background: rgba(0,0,0,.38); color: #fdf6e0;
+        border: 1.5px solid rgba(232,196,106,.4);
+        font-family: inherit; outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+      }
+      .name-input { min-height: 54px; padding: 13px 16px; font-size: 18px; font-weight: 700; letter-spacing: .04em; }
+      .name-reason { min-height: 76px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; resize: vertical; }
+      .name-input::placeholder, .name-reason::placeholder { color: #6f8262; font-weight: 400; }
+      .name-input:focus, .name-reason:focus {
+        border-color: rgba(232,196,106,.9);
+        box-shadow: 0 0 0 3px rgba(232,196,106,.18);
+      }
+      .name-meta {
+        display: flex; justify-content: space-between; gap: 10px;
+        margin-top: 7px; font-size: 12px; color: #93a487;
+      }
+      .name-status { margin: 9px 0 0; min-height: 20px; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+      .name-status.ok { color: #8fe6b6; }
+      .name-status.err { color: #ff9d8a; }
+      .name-status.wait { color: #ffd98a; }
+      .name-actions { display: flex; gap: 10px; margin-top: 16px; }
+      .name-confirm {
+        flex: 1; min-width: 0; min-height: 54px; padding: 13px 18px; border: 0; border-radius: 13px;
+        font-size: 16.5px; font-weight: 900; letter-spacing: .08em;
+        background: linear-gradient(180deg, #ffe9a8, #e8c46a 55%, #c99a38);
+        color: #4a3405;
+        box-shadow: 0 8px 22px rgba(201,154,56,.32), inset 0 1px 0 #fff6d8;
+        transition: transform .14s ease, filter .14s ease, opacity .14s ease;
+      }
+      .name-confirm:hover:not(:disabled) { filter: brightness(1.06); }
+      .name-confirm:active:not(:disabled) { transform: scale(.98); }
+      .name-confirm:disabled {
+        background: rgba(255,255,255,.08); color: #7e9070;
+        box-shadow: none; cursor: default;
+      }
+      .name-cancel {
+        flex: none; min-height: 54px; padding: 13px 20px; border-radius: 13px;
+        font-size: 15px; font-weight: 900; letter-spacing: .08em;
+        color: #cfd8c2; background: rgba(255,255,255,.05);
+        border: 1.5px solid rgba(255,255,255,.18);
+      }
+      .name-cancel:active { transform: scale(.97); }
+      .name-note { margin: 13px 0 0; font-size: 12.5px; line-height: 1.7; color: #93a487; text-align: center; }
+      .name-note b { color: #ffd98a; }
+
+      /* ---------- 顶部提示 ---------- */
+      .toast {
+        position: fixed; z-index: 70; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px));
+        transform: translate(-50%, -8px);
+        max-width: min(92vw, 440px); padding: 12px 20px; border-radius: 14px;
+        background: linear-gradient(180deg, rgba(58,44,10,.96), rgba(30,22,4,.96));
+        border: 1.5px solid rgba(232,196,106,.85);
+        box-shadow: 0 14px 36px rgba(0,0,0,.55);
+        font-size: 14.5px; font-weight: 700; line-height: 1.55; color: #ffe9b0;
+        text-align: center; opacity: 0; visibility: hidden;
+        transition: opacity .22s ease, transform .22s ease, visibility .22s ease;
+        pointer-events: none;
+      }
+      .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
       /* ---------- 排行榜面板 ---------- */
       body.lb-open { overflow: hidden; }
@@ -359,14 +512,21 @@
 
       /* ---------- 手机：一屏优先 ---------- */
       @media (max-width: 760px) {
-        .hero-inner { padding: 10px 18px 7px; }
+        .hero-inner { padding: 8px 18px 6px; }
         .seal { width: 28px; height: 28px; font-size: 17px; }
         .brand-badge { padding: 5px 15px 5px 6px; }
         .brand-name { font-size: 14.5px; }
-        h1 { margin-top: 7px; font-size: 28px; }
-        .hero-lede { margin-top: 4px; font-size: 12.5px; line-height: 1.5; }
-        .declare-short { margin-top: 7px; padding: 6px 12px; font-size: 11.5px; line-height: 1.5; border-radius: 11px; }
+        h1 { margin-top: 6px; font-size: 27px; }
+        .hero-lede { display: none; }
+        .declare-short { margin-top: 6px; padding: 5px 12px; font-size: 11.5px; line-height: 1.45; border-radius: 11px; }
         .declare-short .seal { width: 23px; height: 23px; font-size: 13.5px; }
+        .player-bar { margin-top: 6px; padding: 4px 8px 4px 14px; font-size: 13px; gap: 4px 9px; }
+        .player-id b { font-size: 14.5px; max-width: 130px; }
+        .rename-btn { min-height: 30px; padding: 4px 12px; font-size: 12px; }
+        .player-pending { font-size: 11.5px; padding-bottom: 3px; }
+        .name-overlay { padding: 14px; }
+        .name-panel { padding: 19px 18px calc(17px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .name-head h2 { font-size: 20px; }
         .lobby { padding: 7px 16px 0; }
         .lobby-head h2 { font-size: 18px; }
         .lobby-head span { font-size: 12px; }
@@ -417,7 +577,8 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .card, .play-btn, .lb-btn, .lb-overlay, .lb-panel, .lb-tab { transition: none !important; }
+        .card, .play-btn, .lb-btn, .lb-overlay, .lb-panel, .lb-tab,
+        .name-overlay, .name-panel, .toast, .rename-btn { transition: none !important; }
         .lb-spinner { animation-duration: 2.4s; }
       }
     </style>
@@ -439,6 +600,11 @@
         <div class="declare-short">
           <span class="seal" aria-hidden="true">W</span>
           <span>W 工作室出品 · 本大厅全部游戏最终解释权与归属权归 W 工作室所有</span>
+        </div>
+        <div class="player-bar" id="playerBar" hidden>
+          <span class="player-id">👤 <b id="playerName"></b><span class="lock-tag">🔒 已锁定</span></span>
+          <button class="rename-btn" id="renameBtn" type="button" aria-haspopup="dialog">申请改名</button>
+          <span class="player-pending" id="playerPending" hidden></span>
         </div>
       </div>
     </header>
@@ -535,6 +701,48 @@
       </div>
     </footer>
 
+    <div class="name-overlay" id="createOverlay" hidden>
+      <div class="name-panel" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+        <div class="name-head">
+          <span class="seal" aria-hidden="true">W</span>
+          <h2 id="createTitle">👤 创建你的用户名<small>W STUDIO · 三款游戏共用</small></h2>
+        </div>
+        <p class="name-desc">第一次进入大厅，先选好你的用户名。选定后<b>自动锁定</b>，三款游戏和全网排行榜都用这个名字；之后想改，需要提交申请等管理员审核。</p>
+        <label class="name-label" for="createInput">用户名</label>
+        <input class="name-input" id="createInput" type="text" maxlength="12" placeholder="例如：森林小猎手" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" />
+        <div class="name-meta"><span>2–12 字 · 中文、字母、数字、下划线</span><span id="createCount">0 / 12</span></div>
+        <p class="name-status" id="createStatus" aria-live="polite"></p>
+        <div class="name-actions">
+          <button class="name-confirm" id="createConfirm" type="button" disabled>确认并锁定用户名</button>
+        </div>
+        <p class="name-note">⚠️ <b>想好再确认</b>：用户名全网唯一，选定后不能自己更改。</p>
+      </div>
+    </div>
+
+    <div class="name-overlay" id="renameOverlay" hidden>
+      <div class="name-panel" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+        <div class="name-head">
+          <span class="seal" aria-hidden="true">W</span>
+          <h2 id="renameTitle">✏️ 申请改名<small>W STUDIO · 管理员审核</small></h2>
+          <button class="name-close" id="renameClose" type="button" aria-label="关闭申请改名">✕</button>
+        </div>
+        <p class="name-current">当前用户名：<b id="renameCurrent"></b> 🔒</p>
+        <label class="name-label" for="renameInput">新用户名</label>
+        <input class="name-input" id="renameInput" type="text" maxlength="12" placeholder="输入想要的新用户名" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <div class="name-meta"><span>2–12 字 · 中文、字母、数字、下划线</span><span id="renameCount">0 / 12</span></div>
+        <p class="name-status" id="renameStatus" aria-live="polite"></p>
+        <label class="name-label" for="renameReason">改名理由</label>
+        <textarea class="name-reason" id="renameReason" maxlength="100" placeholder="写明为什么想改名，管理员审核时能看到"></textarea>
+        <div class="name-actions">
+          <button class="name-cancel" id="renameCancel" type="button">取消</button>
+          <button class="name-confirm" id="renameSubmit" type="button" disabled>提交申请</button>
+        </div>
+        <p class="name-note">提交后等待管理员审核，<b>审核通过</b>后下次进入大厅自动生效。</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <div class="lb-overlay" id="lbOverlay" hidden>
       <div class="lb-panel" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
         <div class="lb-head">
@@ -565,6 +773,416 @@
         var cache = {}; // game -> { at: timestamp, rows: [...] }
         var requestSeq = 0;
         var lastFocused = null;
+
+        /* ================= 用户名锁定制 =================
+           首次进大厅必须选好用户名（查重可用才可确认），确认后锁定存
+           localStorage wstudio_player {id, name, locked:true}，三款游戏共用。
+           之后改名只能提交申请，管理员批准后进大厅自动同步新名。 */
+        var PLAYER_KEY = 'wstudio_player';
+        var playerBar = document.getElementById('playerBar');
+        var playerNameEl = document.getElementById('playerName');
+        var playerPendingEl = document.getElementById('playerPending');
+        var renameBtn = document.getElementById('renameBtn');
+        var toastEl = document.getElementById('toast');
+        var toastTimer = null;
+        var pendingName = '';
+
+        function showToast(text) {
+          toastEl.textContent = text;
+          toastEl.classList.add('show');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 4200);
+        }
+
+        function makeUUID() {
+          if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+          return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+            var r = Math.random() * 16 | 0;
+            var v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+          });
+        }
+
+        function readPlayer() {
+          try {
+            var raw = JSON.parse(localStorage.getItem(PLAYER_KEY) || 'null');
+            if (raw && typeof raw === 'object') return raw;
+          } catch (e) { /* 存档损坏按新玩家处理 */ }
+          return null;
+        }
+
+        var savedPlayer = readPlayer();
+        var playerId = (savedPlayer && typeof savedPlayer.id === 'string' && savedPlayer.id)
+          ? savedPlayer.id : makeUUID();
+        var playerName = (savedPlayer && typeof savedPlayer.name === 'string')
+          ? savedPlayer.name.trim() : '';
+        var playerLocked = !!(savedPlayer && savedPlayer.locked && playerName &&
+          typeof savedPlayer.id === 'string' && savedPlayer.id);
+
+        function savePlayer(name) {
+          playerName = name;
+          playerLocked = true;
+          try {
+            localStorage.setItem(PLAYER_KEY, JSON.stringify({ id: playerId, name: name, locked: true }));
+            localStorage.setItem('wstudio-lb-name', name); // 兼容游戏旧昵称键
+          } catch (e) { /* 存不了也只影响下次打开，本次照常 */ }
+        }
+
+        function renderPlayerBar() {
+          playerNameEl.textContent = playerName;
+          playerBar.hidden = false;
+        }
+
+        function setPending(name) {
+          pendingName = name || '';
+          if (pendingName) {
+            playerPendingEl.textContent = '⏳ 改名申请审核中：' + pendingName;
+            playerPendingEl.hidden = false;
+            renameBtn.disabled = true;
+            renameBtn.textContent = '审核中';
+          } else {
+            playerPendingEl.hidden = true;
+            playerPendingEl.textContent = '';
+            renameBtn.disabled = false;
+            renameBtn.textContent = '申请改名';
+          }
+        }
+
+        function apiFetch(path, options) {
+          options = options || {};
+          var controller = ('AbortController' in window) ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+          var opts = { method: options.method || 'GET', headers: { 'Accept': 'application/json' } };
+          if (options.body != null) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(options.body);
+          }
+          if (controller) opts.signal = controller.signal;
+          return fetch(LB_API + path, opts).then(function (res) {
+            if (timer) clearTimeout(timer);
+            return res.json().catch(function () { return null; }).then(function (data) {
+              return { ok: res.ok, status: res.status, data: data };
+            });
+          }, function (err) {
+            if (timer) clearTimeout(timer);
+            throw err;
+          });
+        }
+
+        function serverMessage(data, fallback) {
+          if (data && typeof data === 'object') {
+            var msg = data.message || data.error || data.msg;
+            if (typeof msg === 'string' && msg) return msg;
+          }
+          return fallback;
+        }
+
+        /* ---- 用户名输入 + 实时查重（创建 / 改名共用） ---- */
+        var NAME_RE = /^[\p{L}\p{N}_\-·]+$/u;
+        function validName(name) {
+          var len = Array.from(name).length;
+          return len >= 2 && len <= 12 && NAME_RE.test(name);
+        }
+
+        function makeNameField(input, countEl, statusEl, onChange) {
+          var field = { available: false, checkedName: '', checking: false, seq: 0, timer: null };
+          function setStatus(text, cls) {
+            statusEl.textContent = text || '';
+            statusEl.className = 'name-status' + (cls ? ' ' + cls : '');
+          }
+          field.setStatus = setStatus;
+          field.name = function () { return input.value.trim(); };
+          field.reset = function (value) {
+            field.seq++;
+            if (field.timer) clearTimeout(field.timer);
+            field.available = false;
+            field.checkedName = '';
+            field.checking = false;
+            input.value = value || '';
+            field.update(true);
+          };
+          field.update = function (immediate) {
+            var name = field.name();
+            countEl.textContent = Array.from(name).length + ' / 12';
+            if (field.timer) clearTimeout(field.timer);
+            if (!name) {
+              field.available = false; field.checkedName = '';
+              setStatus('', '');
+              onChange();
+              return;
+            }
+            if (!validName(name)) {
+              field.available = false; field.checkedName = '';
+              setStatus(Array.from(name).length < 2
+                ? '用户名至少 2 个字。'
+                : '只能用中文、字母、数字、下划线和连字符。', 'err');
+              onChange();
+              return;
+            }
+            if (playerLocked && name === playerName) {
+              field.available = false; field.checkedName = '';
+              setStatus('这就是你现在的用户名，换一个吧。', 'err');
+              onChange();
+              return;
+            }
+            if (field.checkedName === name && field.available) {
+              setStatus('✅「' + name + '」可以使用', 'ok');
+              onChange();
+              return;
+            }
+            field.available = false;
+            setStatus('正在查重…', 'wait');
+            onChange();
+            field.timer = setTimeout(function () { field.check(name); }, immediate ? 60 : 420);
+          };
+          field.check = function (name) {
+            var seq = ++field.seq;
+            field.checking = true;
+            apiFetch('/api/name-check?name=' + encodeURIComponent(name)).then(function (r) {
+              if (seq !== field.seq || field.name() !== name) return;
+              field.checking = false;
+              var d = r.data || {};
+              var taken = null;
+              if (typeof d.available === 'boolean') taken = !d.available;
+              else if (typeof d.exists === 'boolean') taken = d.exists;
+              else if (typeof d.taken === 'boolean') taken = d.taken;
+              else if (r.status === 409) taken = true;
+              else if (r.ok && d.ok === true) taken = false;
+              if (taken === null) {
+                field.available = false; field.checkedName = '';
+                setStatus('暂时无法查重，请稍后再试。', 'err');
+              } else if (taken) {
+                field.available = false; field.checkedName = name;
+                setStatus('❌「' + name + '」已被占用，换一个吧。', 'err');
+              } else {
+                field.available = true; field.checkedName = name;
+                setStatus('✅「' + name + '」可以使用', 'ok');
+              }
+              onChange();
+            }).catch(function () {
+              if (seq !== field.seq || field.name() !== name) return;
+              field.checking = false;
+              field.available = false; field.checkedName = '';
+              setStatus('网络连接失败，查重没成功，改一下名字或稍后再试。', 'err');
+              onChange();
+            });
+          };
+          input.addEventListener('input', function () { field.update(false); });
+          return field;
+        }
+
+        function openNameOverlay(overlayEl, focusEl) {
+          overlayEl.hidden = false;
+          document.body.classList.add('modal-open');
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { overlayEl.classList.add('show'); });
+          });
+          if (focusEl) setTimeout(function () { focusEl.focus(); }, 60);
+        }
+
+        function closeNameOverlay(overlayEl) {
+          overlayEl.classList.remove('show');
+          document.body.classList.remove('modal-open');
+          setTimeout(function () { overlayEl.hidden = true; }, 210);
+        }
+
+        function trapTab(overlayEl, event) {
+          var focusables = overlayEl.querySelectorAll('button:not([disabled]), input, textarea');
+          if (!focusables.length) return;
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first.focus();
+          }
+        }
+
+        /* ---- 首次创建用户名（不可跳过） ---- */
+        var createOverlay = document.getElementById('createOverlay');
+        var createInput = document.getElementById('createInput');
+        var createConfirm = document.getElementById('createConfirm');
+        var createSubmitting = false;
+        var createField = makeNameField(
+          createInput,
+          document.getElementById('createCount'),
+          document.getElementById('createStatus'),
+          function () {
+            createConfirm.disabled = !(createField.available && !createSubmitting);
+          }
+        );
+
+        function submitCreate() {
+          var name = createField.name();
+          if (!createField.available || createSubmitting) return;
+          createSubmitting = true;
+          createConfirm.disabled = true;
+          createConfirm.textContent = '正在创建…';
+          apiFetch('/api/register', {
+            method: 'POST',
+            body: { player_id: playerId, name: name }
+          }).then(function (r) {
+            createSubmitting = false;
+            createConfirm.textContent = '确认并锁定用户名';
+            if (r.ok && !(r.data && r.data.ok === false)) {
+              var finalName = (r.data && typeof r.data.name === 'string' && r.data.name)
+                ? r.data.name : name;
+              savePlayer(finalName);
+              renderPlayerBar();
+              closeNameOverlay(createOverlay);
+              showToast('🎉 用户名已锁定：' + finalName + '，三款游戏都用它上榜！');
+              syncMyName();
+            } else if (r.status === 409) {
+              createField.available = false;
+              createField.setStatus('❌「' + name + '」刚被别人占用了，换一个吧。', 'err');
+              createConfirm.disabled = true;
+            } else {
+              createField.setStatus(serverMessage(r.data, '创建失败，请稍后再试。'), 'err');
+              createConfirm.disabled = !createField.available;
+            }
+          }).catch(function () {
+            createSubmitting = false;
+            createConfirm.textContent = '确认并锁定用户名';
+            createField.setStatus('网络连接失败，用户名还没创建成功，请检查网络后重试。', 'err');
+            createConfirm.disabled = !createField.available;
+          });
+        }
+        createConfirm.addEventListener('click', submitCreate);
+        createInput.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') { event.preventDefault(); submitCreate(); }
+        });
+
+        /* ---- 申请改名 ---- */
+        var renameOverlay = document.getElementById('renameOverlay');
+        var renameInput = document.getElementById('renameInput');
+        var renameReason = document.getElementById('renameReason');
+        var renameSubmit = document.getElementById('renameSubmit');
+        var renameSubmitting = false;
+        var renameField = makeNameField(
+          renameInput,
+          document.getElementById('renameCount'),
+          document.getElementById('renameStatus'),
+          function () { refreshRenameSubmit(); }
+        );
+        function refreshRenameSubmit() {
+          renameSubmit.disabled = !(renameField.available && renameReason.value.trim() && !renameSubmitting);
+        }
+        renameReason.addEventListener('input', refreshRenameSubmit);
+
+        function openRename() {
+          if (!playerLocked || pendingName) return;
+          document.getElementById('renameCurrent').textContent = playerName;
+          renameReason.value = '';
+          renameField.reset('');
+          refreshRenameSubmit();
+          openNameOverlay(renameOverlay, renameInput);
+        }
+        function closeRename() {
+          closeNameOverlay(renameOverlay);
+          renameBtn.focus();
+        }
+        renameBtn.addEventListener('click', openRename);
+        document.getElementById('renameClose').addEventListener('click', closeRename);
+        document.getElementById('renameCancel').addEventListener('click', closeRename);
+        renameOverlay.addEventListener('click', function (event) {
+          if (event.target === renameOverlay) closeRename();
+        });
+
+        renameSubmit.addEventListener('click', function () {
+          var newName = renameField.name();
+          var reason = renameReason.value.trim();
+          if (!renameField.available || !reason || renameSubmitting) return;
+          renameSubmitting = true;
+          refreshRenameSubmit();
+          renameSubmit.textContent = '正在提交…';
+          apiFetch('/api/name-change', {
+            method: 'POST',
+            body: { player_id: playerId, old_name: playerName, new_name: newName, reason: reason }
+          }).then(function (r) {
+            renameSubmitting = false;
+            renameSubmit.textContent = '提交申请';
+            if (r.ok && !(r.data && r.data.ok === false)) {
+              closeNameOverlay(renameOverlay);
+              setPending(newName);
+              showToast('📨 已提交申请，等待管理员审核');
+            } else if (r.status === 409) {
+              renameField.available = false;
+              renameField.setStatus(serverMessage(r.data, '「' + newName + '」已被占用或已有申请在审核中。'), 'err');
+              refreshRenameSubmit();
+            } else {
+              renameField.setStatus(serverMessage(r.data, '提交失败，请稍后再试。'), 'err');
+              refreshRenameSubmit();
+            }
+          }).catch(function () {
+            renameSubmitting = false;
+            renameSubmit.textContent = '提交申请';
+            renameField.setStatus('网络连接失败，申请还没提交成功，请检查网络后重试。', 'err');
+            refreshRenameSubmit();
+          });
+        });
+
+        /* 创建弹窗不可关闭：Esc / 点遮罩都不关，只做焦点圈定 */
+        document.addEventListener('keydown', function (event) {
+          if (!createOverlay.hidden) {
+            if (event.key === 'Escape') event.preventDefault();
+            if (event.key === 'Tab') trapTab(createOverlay, event);
+          } else if (!renameOverlay.hidden) {
+            if (event.key === 'Escape') closeRename();
+            if (event.key === 'Tab') trapTab(renameOverlay, event);
+          }
+        });
+
+        /* ---- 进大厅同步服务器用户名（改名批准 / 审核中） ---- */
+        function extractPending(d) {
+          if (!d || typeof d !== 'object') return '';
+          if (typeof d.pending_name === 'string' && d.pending_name) return d.pending_name;
+          if (typeof d.pending_new_name === 'string' && d.pending_new_name) return d.pending_new_name;
+          var p = d.pending || d.request || d.name_change;
+          if (p && typeof p === 'object') {
+            if (p.status && p.status !== 'pending') return '';
+            var n = p.new_name || p.name;
+            if (typeof n === 'string' && n) return n;
+          }
+          if (d.status === 'pending' && typeof d.new_name === 'string' && d.new_name) return d.new_name;
+          return '';
+        }
+
+        function syncMyName() {
+          if (!playerLocked) return;
+          apiFetch('/api/my-name?player_id=' + encodeURIComponent(playerId)).then(function (r) {
+            if (!r.ok || !r.data || typeof r.data !== 'object') return;
+            var d = r.data;
+            var serverName = '';
+            var keys = ['name', 'username', 'nickname'];
+            for (var i = 0; i < keys.length; i++) {
+              if (typeof d[keys[i]] === 'string' && d[keys[i]]) { serverName = d[keys[i]]; break; }
+            }
+            var pending = extractPending(d);
+            if (serverName && serverName !== playerName) {
+              savePlayer(serverName);
+              renderPlayerBar();
+              if (pending === serverName) pending = '';
+              setPending(pending);
+              showToast('🎉 改名成功！你的用户名已更新为「' + serverName + '」');
+            } else {
+              setPending(pending === playerName ? '' : pending);
+            }
+          }).catch(function () { /* 同步失败不打扰，下次进大厅再同步 */ });
+        }
+
+        /* ---- 启动：没锁定就先选用户名（老玩家预填旧昵称可改） ---- */
+        if (playerLocked) {
+          renderPlayerBar();
+          syncMyName();
+        } else {
+          var prefill = Array.from(playerName).slice(0, 12).join('');
+          if (prefill) {
+            document.querySelector('#createOverlay .name-desc').textContent =
+              '你之前用的昵称是「' + prefill + '」，已帮你填好：可以直接确认锁定，也可以改成想要的用户名。选定后自动锁定，三款游戏和全网排行榜都用这个名字；之后想改，需要提交申请等管理员审核。';
+          }
+          openNameOverlay(createOverlay, createInput);
+          createField.reset(prefill);
+        }
 
         function el(tag, className, text) {
           var node = document.createElement(tag);

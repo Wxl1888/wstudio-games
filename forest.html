@@ -371,21 +371,35 @@
         background: linear-gradient(180deg, #f5d76e, #e8b64c); color: #6b4a08;
         font-size: 11.5px; font-weight: 700;
       }
-      /* 自动账户行（开始界面存档面板内）：点昵称改名 */
+      /* 用户名行（开始界面存档面板内）：选定即锁定，游戏内不能改名 */
       .account-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-      .account-btn {
+      .account-name {
         display: inline-flex; align-items: center; gap: 7px;
         min-height: 36px; padding: 5px 13px; border-radius: 999px;
         border: 1px solid rgba(201,138,18,0.55); background: var(--panel-solid); color: var(--ink);
-        font-family: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+        font-size: 14.5px; font-weight: 700;
+      }
+      .account-name .account-lock { font-size: 12.5px; }
+      .account-note { font-size: 12.5px; color: var(--muted); }
+
+      /* 首次创建用户名弹窗（没在大厅选过名、直接打开游戏时出现） */
+      .username-form { text-align: left; margin: 4px 0 6px; }
+      .username-input-row { display: flex; gap: 8px; }
+      .username-input-row .lb-input { min-height: 50px; font-size: 17px; font-weight: 700; text-align: center; }
+      .username-dice {
+        flex: none; width: 50px; min-height: 50px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font-family: inherit; font-size: 20px; cursor: pointer;
         transition: transform 0.12s ease;
       }
-      .account-btn:active { transform: scale(0.95); }
-      .account-btn .account-edit-label { font-size: 12.5px; font-weight: 700; color: var(--gold); }
-      .account-note { font-size: 12.5px; color: var(--muted); }
-      .account-row .lb-input { min-height: 42px; font-size: 15px; }
-      .account-row .btn { min-height: 42px; padding: 6px 18px; font-size: 14.5px; }
-      .account-msg { flex-basis: 100%; font-size: 13px; color: var(--danger); font-weight: 700; }
+      .username-dice:active { transform: scale(0.92); }
+      .username-status { margin: 9px 2px 0; min-height: 1.5em; font-size: 13.5px; line-height: 1.5; color: var(--muted); text-align: center; }
+      .username-status.ok { color: var(--accent); font-weight: 700; }
+      @media (prefers-color-scheme: dark) { .username-status.ok { color: #7fd79a; } }
+      .username-status.bad { color: var(--danger); font-weight: 700; }
+      .username-confirm { width: 100%; margin-top: 12px; }
+      .username-confirm:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+      .username-hint { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); text-align: center; }
 
       /* 存档界面：进度面板 + 选关 */
       .save-panel {
@@ -835,9 +849,14 @@
         <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
         <ul class="changelog-list">
           <li>
-            <div class="changelog-meta"><span class="ver-chip">v1.8</span><span class="date">2026-12-28</span><span class="latest">最新</span></div>
+            <div class="changelog-meta"><span class="ver-chip">v1.9</span><span class="date">2026-12-28</span><span class="latest">最新</span></div>
+            <p class="changelog-title">用户名锁定，改名需申请</p>
+            <p class="changelog-desc">第一次进入先选好自己的用户名（在大厅或直接打开游戏都可以），选定后锁定，排行榜和各款游戏共用这一个名字，游戏里不能再改。之后想改名，到游戏大厅提交申请，批准后打开游戏自动换成新名字。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.8</span><span class="date">2026-12-28</span></div>
             <p class="changelog-title">自动玩家账户，成绩自动上榜</p>
-            <p class="changelog-desc">打开游戏自动生成玩家账户和昵称，不用注册；开始界面点「👤 昵称」可以改名。过关后成绩自动上报全网排行榜，不用再输昵称点上报，服务器暂时连不上时下次打开自动补报。</p>
+            <p class="changelog-desc">打开游戏自动生成玩家账户，不用注册。过关后成绩自动上报全网排行榜，不用再输昵称点上报，服务器暂时连不上时下次打开自动补报。</p>
           </li>
           <li>
             <div class="changelog-meta"><span class="ver-chip">v1.7</span><span class="date">2026-12-28</span></div>
@@ -1091,13 +1110,16 @@
         try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* 存不了也无妨 */ }
       }
 
-      /* ================= 自动玩家账户 =================
-         首次打开自动生成账户（随机 ID + 随机昵称如「小狐狸123」），
-         不弹窗、不注册。存在 localStorage 的 wstudio_player，
-         两款 W 工作室游戏共用同一键名/格式 {id, name}，
-         同一网址下打开另一款游戏也是同一个账户。
-         开始界面点昵称可改名；结算时成绩自动以该昵称上报，
-         服务器按 player_id 只保留最佳成绩。存不了时账户只在本次打开有效，游戏照常玩。 */
+      /* ================= 玩家账户与用户名（锁定制） =================
+         用户名在第一次进入大厅时选好并锁定，各款游戏与排行榜共用；
+         之后改名只能到大厅提交申请，批准后打开游戏自动同步新名，
+         游戏内没有改名入口。账户存在 localStorage 的 wstudio_player，
+         格式 {id, name, locked}，同一网址下各款 W 工作室游戏共用。
+         直接打开游戏、还没选过名（无 locked）时，先弹「创建你的用户名」：
+         查重 GET /api/name-check，确认 POST /api/register 注册锁定，
+         选好后才能开始。结算时成绩自动以该用户名上报，
+         服务器按 player_id 只保留最佳成绩。 */
+      var WSTUDIO_API = "https://wstudio-lb.wxl050614.workers.dev";
       var PLAYER_KEY = "wstudio_player";
       var PLAYER_NAME_POOL = ["小狐狸", "小松鼠", "小鹿", "小熊", "猫头鹰", "小兔子",
         "小刺猬", "小浣熊", "小青蛙", "小麻雀", "小猫咪", "小企鹅"];
@@ -1126,8 +1148,9 @@
       }
       function persistPlayer() {
         try {
-          window.localStorage.setItem(PLAYER_KEY, JSON.stringify({ id: PLAYER.id, name: PLAYER.name }));
-          // 兼容旧版排行榜昵称键，老版本打开也能认出这个昵称
+          window.localStorage.setItem(PLAYER_KEY, JSON.stringify(
+            { id: PLAYER.id, name: PLAYER.name, locked: !!PLAYER.locked }));
+          // 兼容旧版排行榜昵称键，老版本打开也能认出这个名字
           window.localStorage.setItem("wstudio-lb-name", PLAYER.name);
         } catch (e) { /* 存不了也无妨，本次打开内账户照常有效 */ }
       }
@@ -1138,42 +1161,202 @@
           ? raw.id : randomPlayerId();
         var name = sanitizePlayerName(raw && raw.name);
         if (!name) {
-          // 老玩家之前手动上报用过的昵称直接沿用，不用换新名字
+          // 老玩家之前用过的名字先填进创建弹窗当建议，确认前可以改
           try { name = sanitizePlayerName(window.localStorage.getItem("wstudio-lb-name")); } catch (e) { name = ""; }
         }
         if (!name) name = randomPlayerName();
-        var player = { id: id, name: name };
-        if (!raw || raw.id !== id || raw.name !== name) {
+        // 只有在大厅/游戏里正式选定并注册过的名字才算锁定
+        var locked = !!(raw && raw.locked === true && sanitizePlayerName(raw.name));
+        var player = { id: id, name: name, locked: locked };
+        if (!raw || raw.id !== id || raw.name !== name || !!raw.locked !== locked) {
           try { window.localStorage.setItem(PLAYER_KEY, JSON.stringify(player)); } catch (e) { /* 同上 */ }
         }
         return player;
       }
       var PLAYER = loadOrCreatePlayer();
-      function renamePlayer(name) {
-        var clean = sanitizePlayerName(name);
-        if (!clean) return false;
-        PLAYER.name = clean;
-        persistPlayer();
-        return true;
-      }
-      /* 开始界面存档面板里的账户行：平时显示「👤 昵称 ✎ 改名」，点开变成输入框 */
-      function accountRowHtml(editing) {
-        if (editing) {
-          return '<div class="account-row">' +
-            '<span aria-hidden="true">👤</span>' +
-            '<input class="lb-input" id="renameInput" type="text" maxlength="12" ' +
-              'value="' + playerEscape(PLAYER.name) + '" autocomplete="off" aria-label="新昵称（最多12字）">' +
-            '<button class="btn primary" id="renameSaveBtn">保存</button>' +
-            '<button class="btn" id="renameCancelBtn">取消</button>' +
-            '<span class="account-msg" id="renameMsg" hidden></span>' +
-          "</div>";
+
+      /* 用户名接口：返回 {status, data}，HTTP 非 2xx 不抛错，交给调用方按状态提示 */
+      function playerApi(path, options) {
+        options = options || {};
+        if (window.AbortController) {
+          var ctrl = new AbortController();
+          options.signal = ctrl.signal;
+          setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 8000);
         }
+        return fetch(WSTUDIO_API + path, options).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return { status: res.status, ok: res.ok, data: data || {} };
+          });
+        });
+      }
+      /* 查重结果归一：true 可用 / false 已被占用 / null 没查清（网络或格式问题） */
+      function nameCheckResult(data) {
+        if (!data) return null;
+        if (typeof data.available === "boolean") return data.available;
+        if (typeof data.taken === "boolean") return !data.taken;
+        if (typeof data.exists === "boolean") return !data.exists;
+        if (typeof data.ok === "boolean") return data.ok;
+        return null;
+      }
+
+      /* 打开游戏时同步服务器上的用户名：改名申请批准后自动换新名；
+         本机还没锁定时若服务器已有该账户的名字，直接认领锁定，不再弹窗 */
+      function syncMyName() {
+        return playerApi("/api/my-name?player_id=" + encodeURIComponent(PLAYER.id))
+          .then(function (res) {
+            var serverName = sanitizePlayerName(res.data && res.data.name);
+            if (!res.ok || !serverName) return;
+            if (PLAYER.locked && serverName === PLAYER.name) return;
+            var wasLocked = PLAYER.locked;
+            PLAYER.name = serverName;
+            PLAYER.locked = true;
+            persistPlayer();
+            if (S.mode === "menu") showStart(false);
+            if (wasLocked) {
+              toast("👤 用户名已更新为「" + PLAYER.name + "」");
+              lbAutoSync(true); // 榜单上的名字跟着换新
+            }
+          })
+          .catch(function () { /* 服务器连不上就用本机名字，游戏照常玩 */ });
+      }
+
+      /* 首次创建用户名弹窗：与大厅相同的流程——输入、查重、确认注册锁定后才能开始 */
+      function showUsernameSetup() {
+        S.mode = "menu";
+        showOverlay(
+          '<h1 class="display">创建你的用户名</h1>' +
+          '<p class="sub">这是你在 W 工作室所有游戏和全网排行榜上的名字。<br>' +
+            '选好后将<b>锁定</b>，之后改名需要到游戏大厅提交申请，请认真选一个哦。</p>' +
+          '<div class="username-form">' +
+            '<div class="username-input-row">' +
+              '<input class="lb-input" id="usernameInput" type="text" maxlength="12" ' +
+                'value="' + playerEscape(PLAYER.name) + '" autocomplete="off" ' +
+                'aria-label="用户名（最多12字）" placeholder="输入你的用户名">' +
+              '<button class="username-dice" id="usernameDiceBtn" type="button" aria-label="随机换一个名字">🎲</button>' +
+            "</div>" +
+            '<p class="username-status" id="usernameStatus" role="status"></p>' +
+            '<button class="btn primary display username-confirm" id="usernameConfirmBtn" type="button">就用这个名字</button>' +
+            '<p class="username-hint">最多 12 个字，中英文、数字都可以 · 名字不能和别人重复</p>' +
+          "</div>" +
+          '<p class="game-declaration">W 工作室出品 · 本小游戏最终解释权与归属权归 W 工作室所有</p>'
+        );
+        var input = $("usernameInput");
+        var statusEl = $("usernameStatus");
+        var confirmBtn = $("usernameConfirmBtn");
+        if (!input || !statusEl || !confirmBtn) return;
+        var checkToken = 0;      // 只认最后一次查重的结果
+        var checkedName = "";    // 已查重的名字
+        var checkedAvailable = null;
+        var submitting = false;
+        function setStatus(text, kind) {
+          statusEl.textContent = text;
+          statusEl.className = "username-status" + (kind ? " " + kind : "");
+        }
+        function refreshConfirm() {
+          var name = sanitizePlayerName(input.value);
+          confirmBtn.disabled = submitting || !name ||
+            (checkedName === name && checkedAvailable === false);
+        }
+        function checkName() {
+          var name = sanitizePlayerName(input.value);
+          if (!name) {
+            checkedName = ""; checkedAvailable = null;
+            setStatus("先输入一个名字吧。", "");
+            refreshConfirm();
+            return;
+          }
+          var token = ++checkToken;
+          setStatus("正在检查「" + name + "」能不能用…", "");
+          playerApi("/api/name-check?name=" + encodeURIComponent(name))
+            .then(function (res) {
+              if (token !== checkToken) return;
+              var available = res.ok ? nameCheckResult(res.data) : null;
+              checkedName = name;
+              checkedAvailable = available;
+              if (available === true) setStatus("✓ 「" + name + "」可以用", "ok");
+              else if (available === false) setStatus("「" + name + "」已被占用，换一个吧。", "bad");
+              else setStatus("暂时查不了，点确认时再验证。", "");
+              refreshConfirm();
+            })
+            .catch(function () {
+              if (token !== checkToken) return;
+              checkedName = name;
+              checkedAvailable = null;
+              setStatus("服务器连接中，点确认时再验证。", "");
+              refreshConfirm();
+            });
+        }
+        var checkTimer = null;
+        input.addEventListener("input", function () {
+          refreshConfirm();
+          if (checkTimer) clearTimeout(checkTimer);
+          checkTimer = setTimeout(checkName, 450);
+        });
+        input.addEventListener("keydown", function (e) {
+          e.stopPropagation();
+          if (e.key === "Enter") { e.preventDefault(); submitUsername(); }
+        });
+        var diceBtn = $("usernameDiceBtn");
+        if (diceBtn) diceBtn.addEventListener("click", function () {
+          input.value = randomPlayerName();
+          input.focus();
+          checkName();
+        });
+        function submitUsername() {
+          var name = sanitizePlayerName(input.value);
+          if (!name || submitting) return;
+          if (checkedName === name && checkedAvailable === false) {
+            setStatus("「" + name + "」已被占用，换一个吧。", "bad");
+            input.focus();
+            return;
+          }
+          submitting = true;
+          refreshConfirm();
+          setStatus("正在创建用户名…", "");
+          playerApi("/api/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ player_id: PLAYER.id, name: name })
+          }).then(function (res) {
+            submitting = false;
+            if (res.ok && res.data.ok !== false) {
+              PLAYER.name = sanitizePlayerName(res.data.name) || name;
+              PLAYER.locked = true;
+              persistPlayer();
+              showStart(false);
+              toast("👤 欢迎，「" + PLAYER.name + "」！");
+              lbFlushQueue();
+              lbAutoSync(false);
+              return;
+            }
+            if (res.status === 409 || nameCheckResult(res.data) === false) {
+              checkedName = name;
+              checkedAvailable = false;
+              setStatus("「" + name + "」已被占用，换一个吧。", "bad");
+            } else {
+              setStatus("创建失败，检查网络后再点一次确认。", "bad");
+            }
+            refreshConfirm();
+            input.focus();
+          }).catch(function () {
+            submitting = false;
+            setStatus("服务器暂时连不上，稍后再点一次确认。", "bad");
+            refreshConfirm();
+            input.focus();
+          });
+        }
+        confirmBtn.addEventListener("click", function () { ensureAudio(); submitUsername(); });
+        input.focus();
+        input.select();
+        checkName();
+      }
+
+      /* 开始界面存档面板里的用户名行：只显示锁定名字，游戏内不能改 */
+      function accountRowHtml() {
         return '<div class="account-row">' +
-          '<button class="account-btn" id="renameBtn" aria-label="改昵称，当前昵称 ' + playerEscape(PLAYER.name) + '">' +
-            '<span>👤 ' + playerEscape(PLAYER.name) + "</span>" +
-            '<span class="account-edit-label">✎ 改名</span>' +
-          "</button>" +
-          '<span class="account-note">成绩自动上榜 · 进度存本机</span>' +
+          '<span class="account-name"><span>👤 ' + playerEscape(PLAYER.name) + "</span>" +
+            '<span class="account-lock" aria-label="用户名已锁定">🔒</span></span>' +
+          '<span class="account-note">改名请到大厅申请</span>' +
         "</div>";
       }
 
@@ -1485,6 +1668,7 @@
       }
 
       function startLevel(idx, keepScore) {
+        if (!PLAYER.locked) { showStart(false); return; } // 没选定用户名不能开始
         S.level = idx;
         if (!keepScore) { S.score = 0; S.totalTime = 0; S.totalTreasure = 0; S.totalTreasureAll = 0; }
         S.scoreAtLevelStart = S.score;
@@ -2211,9 +2395,11 @@
         }).join("");
       }
 
-      /* 存档界面：打开链接先看到自己的进度——继续游戏、选关、清档 */
-      function showStart(confirmReset, editingName) {
+      /* 存档界面：打开链接先看到自己的进度——继续游戏、选关、清档。
+         还没选定用户名（无 locked）时先创建用户名，选好锁定后才能开始 */
+      function showStart(confirmReset) {
         S.mode = "menu";
+        if (!PLAYER.locked) { showUsernameSetup(); return; }
         var progress = hasProgress();
         var totals = saveTotals();
         var continueIdx = SAVE.unlocked;
@@ -2233,13 +2419,13 @@
                   ? '<span><span class="k">宝物</span>' + totals.treasure + " / " + totals.treasureTotal + "</span>"
                   : "") +
               "</div>" +
-              accountRowHtml(editingName) +
+              accountRowHtml() +
             "</div>";
         } else {
           saveHtml =
             '<div class="save-panel">' +
               '<div class="save-head"><span class="save-badge">我的存档</span><span>还没有存档</span></div>' +
-              accountRowHtml(editingName) +
+              accountRowHtml() +
             "</div>";
         }
         var ownerHtml = OWNER
@@ -2304,7 +2490,7 @@
               '<span>🏆 排行榜</span><span aria-hidden="true">›</span>' +
             "</button>" +
             '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
-              '<span class="ver-chip">v1.8</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+              '<span class="ver-chip">v1.9</span><span>更新日志</span><span aria-hidden="true">›</span>' +
             "</button>" +
             (progress && !confirmReset
               ? '<button class="reset-btn" id="resetBtn">清除存档重新开始</button>'
@@ -2326,35 +2512,6 @@
         if (changelogBtn) changelogBtn.addEventListener("click", openChangelog);
         var lbBtn = $("lbBtn");
         if (lbBtn) lbBtn.addEventListener("click", openLeaderboard);
-        var renameBtn = $("renameBtn");
-        if (renameBtn) renameBtn.addEventListener("click", function () { showStart(false, true); });
-        function saveRename() {
-          var input = $("renameInput");
-          if (!input) return;
-          if (!renamePlayer(input.value)) {
-            var msgEl = $("renameMsg");
-            if (msgEl) { msgEl.hidden = false; msgEl.textContent = "昵称不能为空，输个名字再保存。"; }
-            input.focus();
-            return;
-          }
-          showStart(false);
-          toast("👤 昵称已改为「" + PLAYER.name + "」");
-          lbAutoSync(true); // 已有成绩的话立刻以新昵称更新榜单，没成绩/主人模式自动跳过
-        }
-        var renameInput = $("renameInput");
-        if (renameInput) {
-          renameInput.focus();
-          renameInput.select();
-          renameInput.addEventListener("keydown", function (e) {
-            e.stopPropagation();
-            if (e.key === "Enter") { e.preventDefault(); saveRename(); }
-            else if (e.key === "Escape") showStart(false);
-          });
-        }
-        var renameSaveBtn = $("renameSaveBtn");
-        if (renameSaveBtn) renameSaveBtn.addEventListener("click", saveRename);
-        var renameCancelBtn = $("renameCancelBtn");
-        if (renameCancelBtn) renameCancelBtn.addEventListener("click", function () { showStart(false); });
         bindBtn("resetBtn", function () { showStart(true); });
         bindBtn("resetCancelBtn", function () { showStart(false); });
         bindBtn("resetConfirmBtn", function () {
@@ -2401,7 +2558,7 @@
          服务器还没通/暂时连不上时不报错、不卡游戏：榜单面板显示连接中提示，
          上报失败的成绩存本地待补报队列，下次打开自动重试。
          主人模式成绩绝不上报（结算界面连上报框都不出现）。 */
-      var LB_API = "https://wstudio-lb.wxl050614.workers.dev";
+      var LB_API = WSTUDIO_API;
       var LB_GAME = "forest";
       var LB_NAME_KEY = "wstudio-lb-name";
       var LB_QUEUE_KEY = "wstudio-lb-pending-forest";
@@ -2455,10 +2612,11 @@
       }
       /* 打开游戏时自动补报之前没报成功的成绩，失败就留着下次再试，全程静默 */
       function lbFlushQueue() {
+        if (!PLAYER.locked) return; // 用户名还没选定，先不报，选好后自动补报
         var q = lbQueue();
         if (!q.length) return;
         var entry = q[0];
-        // 旧版队列没有 player_id，补上当前账户；改过名就以新昵称补报
+        // 旧版队列没有 player_id，补上当前账户；名字变了就以新名字补报
         entry.player_id = entry.player_id || PLAYER.id;
         if (entry.player_id === PLAYER.id) entry.name = PLAYER.name;
         lbPost(entry).then(function () {
@@ -2502,10 +2660,10 @@
           throw err;
         });
       }
-      /* 打开游戏/改名后静默同步：成绩或昵称和上次上报不一致才报。
+      /* 打开游戏/用户名同步后静默同步：成绩或名字和上次上报不一致才报。
          主人模式（包括带 owner 参数的链接）绝不上报。 */
       function lbAutoSync(force) {
-        if (OWNER || OWNER_PARAM_PRESENT) return;
+        if (OWNER || OWNER_PARAM_PRESENT || !PLAYER.locked) return;
         var entry = lbBuildEntry();
         if (!entry) return;
         if (!force && lbReportedMatches(entry)) return;
@@ -3586,8 +3744,9 @@
       updateHUD();
       setObjective();
       showStart();
+      syncMyName(); // 同步已批准的新名（或认领服务器上已有的用户名）
       lbFlushQueue();
-      lbAutoSync(false); // 老成绩/改名还没同步到榜单的，打开即自动补报
+      lbAutoSync(false); // 老成绩还没同步到榜单的，打开即自动补报
       resize();
       requestAnimationFrame(draw);
 
