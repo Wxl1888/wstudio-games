@@ -20,7 +20,8 @@
         overflow-x: hidden;
       }
       a { touch-action: manipulation; }
-      a:focus-visible { outline: 2px solid #f6dc96; outline-offset: 3px; }
+      button { font-family: inherit; touch-action: manipulation; cursor: pointer; }
+      a:focus-visible, button:focus-visible { outline: 2px solid #f6dc96; outline-offset: 3px; }
       h1, h2, h3 { font-family: "Songti SC", "STSong", "SimSun", serif; }
 
       /* ---------- 顶部 ---------- */
@@ -136,8 +137,9 @@
         padding: 5px 10px; border-radius: 999px;
         background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.13);
       }
+      .card-actions { margin-top: auto; display: flex; gap: 10px; }
       .play-btn {
-        margin-top: auto;
+        flex: 1; min-width: 0;
         display: flex; align-items: center; justify-content: center; gap: 10px;
         min-height: 54px; padding: 13px 20px; border-radius: 13px;
         font-size: 17px; font-weight: 900; letter-spacing: .12em; text-decoration: none;
@@ -160,6 +162,152 @@
         border: 1.5px solid rgba(120,220,165,.55);
       }
       .play-ghost:hover { background: rgba(120,220,165,.17); }
+      .lb-btn {
+        flex: none;
+        display: flex; align-items: center; justify-content: center; gap: 5px;
+        min-height: 54px; padding: 13px 16px; border-radius: 13px;
+        font-size: 14.5px; font-weight: 900; letter-spacing: .04em; white-space: nowrap;
+        color: #f6dc96;
+        background: rgba(232,196,106,.08);
+        border: 1.5px solid rgba(232,196,106,.55);
+        transition: transform .14s ease, background .14s ease, border-color .14s ease;
+      }
+      .lb-btn:hover { background: rgba(232,196,106,.16); border-color: rgba(232,196,106,.85); }
+      .lb-btn:active { transform: scale(.97); }
+
+      /* ---------- 排行榜面板 ---------- */
+      body.lb-open { overflow: hidden; }
+      .lb-overlay {
+        position: fixed; inset: 0; z-index: 50;
+        display: flex; align-items: center; justify-content: center;
+        padding: 18px;
+        background: rgba(3,9,6,.72);
+        -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+        opacity: 0; visibility: hidden;
+        transition: opacity .2s ease, visibility .2s ease;
+      }
+      .lb-overlay[hidden] { display: none; }
+      .lb-overlay.show { opacity: 1; visibility: visible; }
+      .lb-panel {
+        width: min(440px, 100%); max-height: min(88dvh, 640px);
+        display: flex; flex-direction: column;
+        border-radius: 20px;
+        background: linear-gradient(180deg, #12271b, #0a1a12);
+        border: 1.5px solid rgba(232,196,106,.55);
+        box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,230,160,.25);
+        transform: translateY(10px) scale(.985);
+        transition: transform .2s ease;
+        overflow: hidden;
+      }
+      .lb-overlay.show .lb-panel { transform: none; }
+      .lb-head {
+        flex: none; display: flex; align-items: center; gap: 12px;
+        padding: 16px 18px 12px;
+      }
+      .lb-head .seal { width: 34px; height: 34px; font-size: 19px; border-radius: 8px; }
+      .lb-head h2 {
+        margin: 0; flex: 1; min-width: 0;
+        font-weight: 900; font-size: 21px; letter-spacing: .1em; color: #fdf6e0;
+      }
+      .lb-head h2 small {
+        display: block; margin-top: 2px;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        font-size: 11.5px; font-weight: 400; letter-spacing: .14em; color: #a9b89c;
+      }
+      .lb-close {
+        flex: none; width: 38px; height: 38px; border-radius: 11px;
+        display: grid; place-items: center;
+        font-size: 17px; line-height: 1; color: #e6dcc0;
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+      }
+      .lb-close:active { transform: scale(.94); }
+      .lb-tabs {
+        flex: none; display: flex; gap: 6px;
+        margin: 2px 18px 0; padding: 5px;
+        border-radius: 13px;
+        background: rgba(0,0,0,.32); border: 1px solid rgba(232,196,106,.28);
+      }
+      .lb-tab {
+        flex: 1; min-width: 0; min-height: 42px; padding: 8px 6px;
+        border: 0; border-radius: 9px;
+        font-size: 14.5px; font-weight: 900; letter-spacing: .03em;
+        color: #b9c4ae; background: transparent;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        transition: background .16s ease, color .16s ease;
+      }
+      .lb-tab[aria-selected="true"] {
+        color: #4a3405;
+        background: linear-gradient(180deg, #ffe9a8, #e8c46a 55%, #c99a38);
+        box-shadow: 0 4px 14px rgba(201,154,56,.35), inset 0 1px 0 #fff6d8;
+      }
+      .lb-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 18px 16px; }
+      .lb-list { margin: 0; padding: 0; list-style: none; }
+      .lb-row {
+        display: flex; align-items: center; gap: 13px;
+        padding: 10px 4px;
+        border-bottom: 1px solid rgba(255,255,255,.07);
+      }
+      .lb-row:last-child { border-bottom: 0; }
+      .lb-rank {
+        flex: none; width: 32px; height: 32px; border-radius: 50%;
+        display: grid; place-items: center;
+        font-size: 14px; font-weight: 900; color: #cfd8c2;
+        background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+        font-variant-numeric: tabular-nums;
+      }
+      .lb-row.top1 .lb-rank {
+        color: #4a3405; border-color: #ffe9a8;
+        background: linear-gradient(180deg, #ffe9a8, #e8c46a 60%, #c99a38);
+        box-shadow: 0 3px 12px rgba(201,154,56,.45);
+      }
+      .lb-row.top2 .lb-rank {
+        color: #33383d; border-color: #e8ecef;
+        background: linear-gradient(180deg, #f4f7f9, #c3ccd3 60%, #9aa6b0);
+      }
+      .lb-row.top3 .lb-rank {
+        color: #4a2a10; border-color: #f0c49a;
+        background: linear-gradient(180deg, #f3cf9f, #d99a5b 60%, #b5763a);
+      }
+      .lb-who { flex: 1; min-width: 0; }
+      .lb-name {
+        display: block; font-size: 15.5px; font-weight: 700; color: #f3ecd9;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .lb-row.top1 .lb-name { color: #ffe9b0; }
+      .lb-extra {
+        display: block; margin-top: 1px;
+        font-size: 12px; color: #93a487;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .lb-score {
+        flex: none; text-align: right;
+        font-size: 17px; font-weight: 900; color: #f6dc96;
+        font-variant-numeric: tabular-nums; letter-spacing: .02em;
+      }
+      .lb-state { padding: 34px 10px 30px; text-align: center; }
+      .lb-state .lb-state-icon { font-size: 34px; line-height: 1; }
+      .lb-state h3 {
+        margin: 13px 0 0; font-weight: 900; font-size: 18px;
+        letter-spacing: .08em; color: #fdf6e0;
+      }
+      .lb-state p { margin: 8px auto 0; max-width: 300px; font-size: 13px; line-height: 1.7; color: #a9b89c; }
+      .lb-retry {
+        margin-top: 16px; min-height: 44px; padding: 10px 26px; border-radius: 12px;
+        font-size: 14.5px; font-weight: 900; letter-spacing: .1em;
+        color: #f6dc96; background: rgba(232,196,106,.1);
+        border: 1.5px solid rgba(232,196,106,.6);
+      }
+      .lb-retry:active { transform: scale(.97); }
+      .lb-spinner {
+        width: 34px; height: 34px; margin: 0 auto; border-radius: 50%;
+        border: 3.5px solid rgba(232,196,106,.25); border-top-color: #e8c46a;
+        animation: lb-spin .8s linear infinite;
+      }
+      @keyframes lb-spin { to { transform: rotate(360deg); } }
+      .lb-foot {
+        flex: none; padding: 0 18px calc(13px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        font-size: 11.5px; letter-spacing: .08em; color: #7e9070; text-align: center;
+      }
 
       /* ---------- 敬请期待 ---------- */
       .soon {
@@ -225,7 +373,14 @@
         }
         .chips { margin: 8px 0 10px; gap: 6px; }
         .chips li { font-size: 11px; padding: 3px 8px; }
-        .play-btn { min-height: 44px; padding: 9px 16px; font-size: 15.5px; border-radius: 11px; }
+        .card-actions { gap: 8px; }
+        .play-btn { min-height: 44px; padding: 9px 10px; font-size: 15.5px; border-radius: 11px; }
+        .lb-btn { min-height: 44px; padding: 9px 11px; font-size: 13.5px; border-radius: 11px; }
+        .lb-overlay { padding: 14px; }
+        .lb-head { padding: 14px 15px 10px; }
+        .lb-tabs { margin: 2px 15px 0; }
+        .lb-body { padding: 6px 15px 13px; }
+        .lb-foot { padding-left: 15px; padding-right: 15px; }
         .soon { margin-top: 9px; padding: 9px 13px; gap: 10px; border-radius: 14px; }
         .soon .seal { width: 27px; height: 27px; font-size: 15px; }
         .soon p { font-size: 12px; line-height: 1.5; text-align: left; }
@@ -250,13 +405,15 @@
         .card-desc { -webkit-line-clamp: 1; }
         .chips { display: none; }
         .card-body { padding: 11px 14px 12px; }
-        .play-btn { min-height: 43px; margin-top: 9px; }
+        .card-actions { margin-top: 9px; }
+        .play-btn, .lb-btn { min-height: 43px; }
         .soon { padding: 9px 13px; }
         footer { padding-top: 12px; padding-bottom: 15px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .card, .play-btn { transition: none !important; }
+        .card, .play-btn, .lb-btn, .lb-overlay, .lb-panel, .lb-tab { transition: none !important; }
+        .lb-spinner { animation-duration: 2.4s; }
       }
     </style>
   </head>
@@ -301,9 +458,12 @@
               <li>免注册</li>
               <li>背景音乐</li>
             </ul>
-            <a class="play-btn play-ghost" href="forest.html">
-              <span class="tri" aria-hidden="true"></span>开始玩
-            </a>
+            <div class="card-actions">
+              <a class="play-btn play-ghost" href="forest.html">
+                <span class="tri" aria-hidden="true"></span>开始玩
+              </a>
+              <button class="lb-btn" type="button" data-lb-game="forest" aria-haspopup="dialog">🏆排行榜</button>
+            </div>
           </div>
         </article>
 
@@ -320,9 +480,12 @@
               <li>连锁加倍</li>
               <li>免注册</li>
             </ul>
-            <a class="play-btn play-gold" href="star.html">
-              <span class="tri" aria-hidden="true"></span>开始玩
-            </a>
+            <div class="card-actions">
+              <a class="play-btn play-gold" href="star.html">
+                <span class="tri" aria-hidden="true"></span>开始玩
+              </a>
+              <button class="lb-btn" type="button" data-lb-game="star" aria-haspopup="dialog">🏆排行榜</button>
+            </div>
           </div>
         </article>
       </div>
@@ -344,5 +507,215 @@
         </div>
       </div>
     </footer>
+
+    <div class="lb-overlay" id="lbOverlay" hidden>
+      <div class="lb-panel" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+        <div class="lb-head">
+          <span class="seal" aria-hidden="true">W</span>
+          <h2 id="lbTitle">🏆 全网排行榜<small>W STUDIO · TOP 10</small></h2>
+          <button class="lb-close" id="lbClose" type="button" aria-label="关闭排行榜">✕</button>
+        </div>
+        <div class="lb-tabs" role="tablist" aria-label="选择游戏">
+          <button class="lb-tab" id="lbTabForest" type="button" role="tab" data-lb-tab="forest" aria-selected="true">🌲 森林寻宝闯关</button>
+          <button class="lb-tab" id="lbTabStar" type="button" role="tab" data-lb-tab="star" aria-selected="false">⭐ 星果合成大作战</button>
+        </div>
+        <div class="lb-body" id="lbBody" aria-live="polite"></div>
+        <div class="lb-foot">成绩由游戏结算时自动上报 · W 工作室出品</div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+        const LB_API = 'https://wstudio.go.altare.global';
+        var overlay = document.getElementById('lbOverlay');
+        var bodyEl = document.getElementById('lbBody');
+        var closeBtn = document.getElementById('lbClose');
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-lb-tab]'));
+        var openBtns = Array.prototype.slice.call(document.querySelectorAll('[data-lb-game]'));
+        var currentGame = 'forest';
+        var cache = {}; // game -> { at: timestamp, rows: [...] }
+        var requestSeq = 0;
+        var lastFocused = null;
+
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text != null) node.textContent = text;
+          return node;
+        }
+
+        function showLoading() {
+          bodyEl.textContent = '';
+          var wrap = el('div', 'lb-state');
+          wrap.appendChild(el('div', 'lb-spinner'));
+          wrap.appendChild(el('h3', null, '正在加载排行榜…'));
+          wrap.appendChild(el('p', null, '正在连接排行榜服务器，请稍等。'));
+          bodyEl.appendChild(wrap);
+        }
+
+        function showOffline() {
+          bodyEl.textContent = '';
+          var wrap = el('div', 'lb-state');
+          wrap.appendChild(el('div', 'lb-state-icon', '🏆'));
+          wrap.appendChild(el('h3', null, '排行榜服务器连接中'));
+          wrap.appendChild(el('p', null, '全网排行榜正在开通中，服务器上线后这里会显示两款游戏的前 10 名。先去玩一局，练好手感抢第一！'));
+          var retry = el('button', 'lb-retry', '重新连接');
+          retry.type = 'button';
+          retry.addEventListener('click', function () { load(currentGame, true); });
+          wrap.appendChild(retry);
+          bodyEl.appendChild(wrap);
+        }
+
+        function showEmpty() {
+          bodyEl.textContent = '';
+          var wrap = el('div', 'lb-state');
+          wrap.appendChild(el('div', 'lb-state-icon', '🌱'));
+          wrap.appendChild(el('h3', null, '还没有人上榜'));
+          wrap.appendChild(el('p', null, '这个游戏的排行榜还空着，快去玩一局，抢下第一个第一名！'));
+          bodyEl.appendChild(wrap);
+        }
+
+        function pick(row, keys) {
+          for (var i = 0; i < keys.length; i++) {
+            if (row && row[keys[i]] != null && row[keys[i]] !== '') return row[keys[i]];
+          }
+          return null;
+        }
+
+        function formatScore(value) {
+          if (value == null || value === '') return '—';
+          var num = Number(value);
+          if (isFinite(num)) return num.toLocaleString('zh-CN');
+          return String(value);
+        }
+
+        function formatExtra(value) {
+          if (value == null || value === '') return '';
+          if (typeof value === 'object') {
+            var parts = [];
+            for (var key in value) {
+              if (Object.prototype.hasOwnProperty.call(value, key) && value[key] != null && value[key] !== '') {
+                parts.push(String(value[key]));
+              }
+            }
+            return parts.join(' · ');
+          }
+          return String(value);
+        }
+
+        function renderRows(rows) {
+          if (!rows.length) { showEmpty(); return; }
+          bodyEl.textContent = '';
+          var list = el('ol', 'lb-list');
+          rows.slice(0, 10).forEach(function (row, index) {
+            var rank = index + 1;
+            var item = el('li', 'lb-row' + (rank <= 3 ? ' top' + rank : ''));
+            item.appendChild(el('span', 'lb-rank', String(rank)));
+            var who = el('span', 'lb-who');
+            var name = pick(row, ['nickname', 'name', 'player', 'nick', 'username']);
+            who.appendChild(el('span', 'lb-name', name != null ? String(name) : '匿名玩家'));
+            var extra = formatExtra(pick(row, ['extra', 'detail', 'info', 'desc', 'remark']));
+            if (extra) who.appendChild(el('span', 'lb-extra', extra));
+            item.appendChild(who);
+            item.appendChild(el('span', 'lb-score', formatScore(pick(row, ['score', 'points', 'value', 'best']))));
+            list.appendChild(item);
+          });
+          bodyEl.appendChild(list);
+        }
+
+        function extractRows(data) {
+          if (Array.isArray(data)) return data;
+          if (data && typeof data === 'object') {
+            var keys = ['data', 'list', 'items', 'leaderboard', 'rows', 'scores', 'results'];
+            for (var i = 0; i < keys.length; i++) {
+              if (Array.isArray(data[keys[i]])) return data[keys[i]];
+            }
+          }
+          return null;
+        }
+
+        function load(game, force) {
+          currentGame = game;
+          tabs.forEach(function (tab) {
+            tab.setAttribute('aria-selected', tab.getAttribute('data-lb-tab') === game ? 'true' : 'false');
+          });
+          var cached = cache[game];
+          if (!force && cached && Date.now() - cached.at < 30000) {
+            renderRows(cached.rows);
+            return;
+          }
+          var seq = ++requestSeq;
+          showLoading();
+          var controller = ('AbortController' in window) ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+          fetch(LB_API + '/api/leaderboard?game=' + encodeURIComponent(game) + '&limit=10', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            signal: controller ? controller.signal : undefined
+          }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          }).then(function (data) {
+            if (timer) clearTimeout(timer);
+            if (seq !== requestSeq) return;
+            var rows = extractRows(data);
+            if (!rows) throw new Error('bad payload');
+            cache[game] = { at: Date.now(), rows: rows };
+            renderRows(rows);
+          }).catch(function () {
+            if (timer) clearTimeout(timer);
+            if (seq !== requestSeq) return;
+            showOffline();
+          });
+        }
+
+        function open(game) {
+          lastFocused = document.activeElement;
+          overlay.hidden = false;
+          document.body.classList.add('lb-open');
+          // 下一帧再加 show，让过渡动画生效
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { overlay.classList.add('show'); });
+          });
+          load(game, false);
+          closeBtn.focus();
+        }
+
+        function close() {
+          overlay.classList.remove('show');
+          document.body.classList.remove('lb-open');
+          requestSeq++; // 让未返回的请求失效
+          setTimeout(function () { overlay.hidden = true; }, 210);
+          if (lastFocused && lastFocused.focus) lastFocused.focus();
+        }
+
+        openBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () { open(btn.getAttribute('data-lb-game')); });
+        });
+        tabs.forEach(function (tab) {
+          tab.addEventListener('click', function () { load(tab.getAttribute('data-lb-tab'), false); });
+        });
+        closeBtn.addEventListener('click', close);
+        overlay.addEventListener('click', function (event) {
+          if (event.target === overlay) close();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (overlay.hidden) return;
+          if (event.key === 'Escape') close();
+          if (event.key === 'Tab') {
+            var focusables = overlay.querySelectorAll('button:not([disabled])');
+            if (!focusables.length) return;
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault(); last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault(); first.focus();
+            }
+          }
+        });
+      })();
+    </script>
   </body>
 </html>

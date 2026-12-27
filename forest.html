@@ -335,6 +335,37 @@
         .changelog-desc { font-size: 13.5px; line-height: 1.55; }
       }
 
+      /* 全网排行榜 */
+      .lb-list { margin: 0; padding: 0; list-style: none; text-align: left; }
+      .lb-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--line); font-size: 15px; }
+      .lb-row:first-child { border-top: none; }
+      .lb-rank { flex: none; width: 34px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .lb-rank.medal { font-size: 20px; }
+      .lb-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .lb-name .lb-extra { display: block; font-size: 12px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+      .lb-score { flex: none; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+      .lb-state { margin: 18px 0; text-align: center; color: var(--muted); font-size: 14.5px; line-height: 1.7; }
+      .lb-submit {
+        margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; text-align: left;
+        border: 1px solid rgba(201,138,18,0.55); background: rgba(232,182,76,0.12);
+      }
+      .lb-submit .lb-submit-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+      .lb-submit-row { display: flex; gap: 8px; }
+      .lb-input {
+        flex: 1; min-width: 0; min-height: 46px; padding: 8px 14px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--panel-solid); color: var(--ink);
+        font-family: inherit; font-size: 16px; outline: none;
+      }
+      .lb-input:focus { border-color: rgba(46,125,70,0.7); box-shadow: 0 0 0 3px rgba(76,185,106,0.25); }
+      .lb-submit-row .btn { flex: none; min-height: 46px; padding: 8px 20px; font-size: 15px; }
+      .lb-submit .lb-skip {
+        margin-top: 8px; padding: 2px 4px; border: none; background: none; cursor: pointer;
+        color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 700;
+      }
+      .lb-submit .lb-msg { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+      .lb-submit .lb-msg.ok { color: var(--accent); font-weight: 700; }
+      @media (prefers-color-scheme: dark) { .lb-submit .lb-msg.ok { color: #7fd79a; } }
+
       /* 存档界面：进度面板 + 选关 */
       .save-panel {
         text-align: left; margin: 0 0 13px; padding: 12px 14px;
@@ -764,6 +795,17 @@
       </div>
     </main>
 
+    <!-- 全网排行榜面板 -->
+    <div class="changelog-overlay" id="lbOverlay" aria-hidden="true">
+      <div class="changelog-card" role="dialog" aria-modal="true" aria-labelledby="lbHeading">
+        <button class="changelog-close" id="lbCloseBtn" aria-label="关闭排行榜">✕</button>
+        <h2 class="display" id="lbHeading">🏆 全网排行榜</h2>
+        <p class="changelog-sub">森林寻宝闯关 · 各关最佳总分排名</p>
+        <div id="lbBody"><p class="lb-state">正在加载排行榜…</p></div>
+        <div class="btn-row"><button class="btn primary display" id="lbOkBtn">知道了</button></div>
+      </div>
+    </div>
+
     <!-- 更新日志面板：新版本往列表最上面加一条即可 -->
     <div class="changelog-overlay" id="changelogOverlay" aria-hidden="true">
       <div class="changelog-card" role="dialog" aria-modal="true" aria-labelledby="changelogHeading">
@@ -772,7 +814,12 @@
         <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
         <ul class="changelog-list">
           <li>
-            <div class="changelog-meta"><span class="ver-chip">v1.6</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <div class="changelog-meta"><span class="ver-chip">v1.7</span><span class="date">2026-12-28</span><span class="latest">最新</span></div>
+            <p class="changelog-title">新增全网排行榜</p>
+            <p class="changelog-desc">开始界面点「🏆 排行榜」看全网前 50 名；过关结算时输个昵称就能把最佳总分报上去，和朋友比一比谁分高。服务器暂时连不上时成绩会先存在手机里，下次打开自动补报。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.6</span><span class="date">2026-12-27</span></div>
             <p class="changelog-title">优化关卡布局，道路更通畅</p>
             <p class="changelog-desc">树和石头更少、更分散，不再相邻成片；每关都保证有两条路通往钥匙和大门，野兽也不会堵在门口和钥匙旁。难度靠迷雾、陷阱和野兽，不靠堵路。</p>
           </li>
@@ -2139,8 +2186,11 @@
           '<p class="level-select-label">选关' + (OWNER ? "（主人模式：任意关卡直接玩）" : progress ? "（点已解锁的关卡直接玩）" : "") + "</p>" +
           '<div class="level-grid">' + levelGrid + "</div>" +
           '<div class="menu-links">' +
+            '<button class="changelog-btn" id="lbBtn" aria-haspopup="dialog" aria-controls="lbOverlay">' +
+              '<span>🏆 排行榜</span><span aria-hidden="true">›</span>' +
+            "</button>" +
             '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
-              '<span class="ver-chip">v1.6</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+              '<span class="ver-chip">v1.7</span><span>更新日志</span><span aria-hidden="true">›</span>' +
             "</button>" +
             (progress && !confirmReset
               ? '<button class="reset-btn" id="resetBtn">清除存档重新开始</button>'
@@ -2160,6 +2210,8 @@
         });
         var changelogBtn = $("changelogBtn");
         if (changelogBtn) changelogBtn.addEventListener("click", openChangelog);
+        var lbBtn = $("lbBtn");
+        if (lbBtn) lbBtn.addEventListener("click", openLeaderboard);
         bindBtn("resetBtn", function () { showStart(true); });
         bindBtn("resetCancelBtn", function () { showStart(false); });
         bindBtn("resetConfirmBtn", function () {
@@ -2199,6 +2251,197 @@
         });
       })();
 
+      /* ================= 全网排行榜 =================
+         成绩上报到 W 工作室服务器；服务器还没通/暂时连不上时不报错、不卡游戏：
+         榜单面板显示连接中提示，上报失败的成绩存本地待补报队列，
+         下次打开自动重试。主人模式成绩绝不上报（结算界面连输入框都不出现）。 */
+      var LB_API = "https://wstudio.go.altare.global";
+      var LB_GAME = "forest";
+      var LB_NAME_KEY = "wstudio-lb-name";
+      var LB_QUEUE_KEY = "wstudio-lb-pending-forest";
+      function lbEscape(text) {
+        return String(text == null ? "" : text)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function lbFetch(path, options) {
+        options = options || {};
+        if (window.AbortController) {
+          var ctrl = new AbortController();
+          options.signal = ctrl.signal;
+          setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 6000);
+        }
+        return fetch(LB_API + path, options).then(function (res) {
+          if (!res.ok) throw new Error("http " + res.status);
+          return res.json();
+        });
+      }
+      function lbSavedName() {
+        try { return (window.localStorage.getItem(LB_NAME_KEY) || "").slice(0, 12); }
+        catch (e) { return ""; }
+      }
+      function lbRememberName(name) {
+        try { window.localStorage.setItem(LB_NAME_KEY, name); } catch (e) {}
+      }
+      function lbQueue() {
+        try {
+          var q = JSON.parse(window.localStorage.getItem(LB_QUEUE_KEY) || "[]");
+          return Array.isArray(q) ? q : [];
+        } catch (e) { return []; }
+      }
+      function lbSetQueue(q) {
+        try { window.localStorage.setItem(LB_QUEUE_KEY, JSON.stringify(q.slice(-20))); } catch (e) {}
+      }
+      function lbEnqueue(entry) {
+        var q = lbQueue().filter(function (e) { return !(e.name === entry.name && e.score === entry.score); });
+        q.push(entry);
+        lbSetQueue(q);
+      }
+      function lbPost(entry) {
+        return lbFetch("/api/score", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game: LB_GAME, name: entry.name, score: entry.score, extra: entry.extra })
+        });
+      }
+      /* 打开游戏时自动补报之前没报成功的成绩，失败就留着下次再试，全程静默 */
+      function lbFlushQueue() {
+        var q = lbQueue();
+        if (!q.length) return;
+        var entry = q[0];
+        lbPost(entry).then(function () {
+          lbSetQueue(lbQueue().filter(function (e) {
+            return !(e.name === entry.name && e.score === entry.score && e.ts === entry.ts);
+          }));
+          lbFlushQueue();
+        }).catch(function () { /* 服务器还没通，留着下次打开再补报 */ });
+      }
+      function lbRankOf(data, entry) {
+        if (data && isFinite(Number(data.rank)) && Number(data.rank) > 0) return Number(data.rank);
+        if (data && isFinite(Number(data.position)) && Number(data.position) > 0) return Number(data.position);
+        return lbFetch("/api/leaderboard?game=" + LB_GAME + "&limit=50").then(function (board) {
+          var rows = (board && board.rows) || [];
+          for (var i = 0; i < rows.length; i++) {
+            if (rows[i].name === entry.name && Number(rows[i].score) === entry.score) return i + 1;
+          }
+          return 0;
+        }).catch(function () { return 0; });
+      }
+      function openLeaderboard() {
+        var overlay = $("lbOverlay"), body = $("lbBody");
+        if (!overlay || !body) return;
+        overlay.classList.add("show");
+        overlay.setAttribute("aria-hidden", "false");
+        body.innerHTML = '<p class="lb-state">正在加载排行榜…</p>';
+        var closeBtn = $("lbCloseBtn");
+        if (closeBtn) closeBtn.focus();
+        lbFetch("/api/leaderboard?game=" + LB_GAME + "&limit=50").then(function (data) {
+          var rows = ((data && data.rows) || []).slice(0, 50);
+          if (!rows.length) {
+            body.innerHTML = '<p class="lb-state">还没有成绩上榜，<br>过关后报上你的分数，当第一个上榜的人！</p>';
+            return;
+          }
+          var medals = ["🥇", "🥈", "🥉"];
+          body.innerHTML = '<ol class="lb-list">' + rows.map(function (row, i) {
+            return '<li class="lb-row">' +
+              '<span class="lb-rank' + (i < 3 ? " medal" : "") + '">' + (i < 3 ? medals[i] : (i + 1)) + "</span>" +
+              '<span class="lb-name">' + lbEscape(row.name || "无名探险家") +
+                (row.extra ? '<span class="lb-extra">' + lbEscape(row.extra) + "</span>" : "") +
+              "</span>" +
+              '<span class="lb-score">' + (Math.floor(Number(row.score)) || 0) + " 分</span>" +
+            "</li>";
+          }).join("") + "</ol>";
+        }).catch(function () {
+          body.innerHTML = '<p class="lb-state">排行榜服务器连接中，稍后再来看看<br>游戏照常玩，成绩会先存在手机里。</p>';
+        });
+      }
+      function closeLeaderboard() {
+        var overlay = $("lbOverlay");
+        if (!overlay || !overlay.classList.contains("show")) return;
+        overlay.classList.remove("show");
+        overlay.setAttribute("aria-hidden", "true");
+        var lbBtn = $("lbBtn");
+        if (lbBtn) lbBtn.focus();
+      }
+      (function leaderboardPanel() {
+        var overlay = $("lbOverlay");
+        if (!overlay) return;
+        $("lbCloseBtn").addEventListener("click", closeLeaderboard);
+        $("lbOkBtn").addEventListener("click", closeLeaderboard);
+        overlay.addEventListener("click", function (e) {
+          if (e.target === overlay) closeLeaderboard();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeLeaderboard();
+        });
+      })();
+
+      /* 结算界面的上报区：分数取各关最佳总分，extra 写通关进度与星数。
+         主人模式或分数为 0 时完全不出现。 */
+      var lbCurrentEntry = null;
+      function lbSubmitHtml() {
+        lbCurrentEntry = null;
+        if (OWNER) return "";
+        var totals = saveTotals();
+        if (totals.score <= 0) return "";
+        var cleared = Object.keys(SAVE.best).length;
+        var extra = cleared >= LEVELS.length
+          ? "通关" + LEVELS.length + "关 · " + totals.stars + "星"
+          : "已通关" + cleared + "关 · " + totals.stars + "星";
+        lbCurrentEntry = { name: "", score: totals.score, extra: extra, ts: Date.now() };
+        return '<div class="lb-submit" id="lbSubmitBox">' +
+          '<div class="lb-submit-title">🏆 上报全网排行榜（最佳总分 ' + totals.score + " 分）</div>" +
+          '<div class="lb-submit-row">' +
+            '<input class="lb-input" id="lbNameInput" type="text" maxlength="12" placeholder="输入昵称（最多12字）" ' +
+              'value="' + lbEscape(lbSavedName()) + '" autocomplete="off" aria-label="排行榜昵称">' +
+            '<button class="btn primary" id="lbSubmitBtn">上报</button>' +
+          "</div>" +
+          '<button class="lb-skip" id="lbSkipBtn">跳过，不上报</button>' +
+          '<p class="lb-msg" id="lbMsg" hidden></p>' +
+        "</div>";
+      }
+      function bindLbSubmit() {
+        var btn = $("lbSubmitBtn"), input = $("lbNameInput"), box = $("lbSubmitBox");
+        if (!btn || !input || !box || !lbCurrentEntry) return;
+        var entry = lbCurrentEntry;
+        function msg(text, ok) {
+          var el = $("lbMsg");
+          if (!el) return;
+          el.hidden = false;
+          el.textContent = text;
+          el.className = "lb-msg" + (ok ? " ok" : "");
+        }
+        $("lbSkipBtn").addEventListener("click", function () { box.style.display = "none"; });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); btn.click(); }
+          e.stopPropagation();
+        });
+        btn.addEventListener("click", function () {
+          var name = input.value.trim().slice(0, 12);
+          if (!name) { msg("先输个昵称再上报，或者点跳过。"); input.focus(); return; }
+          entry.name = name;
+          entry.ts = Date.now();
+          lbRememberName(name);
+          btn.disabled = true;
+          btn.textContent = "上报中…";
+          lbPost(entry).then(function (data) {
+            return lbRankOf(data, entry);
+          }).then(function (rank) {
+            btn.textContent = "已上报 ✓";
+            msg(rank > 0
+              ? "上报成功！你现在排在全网第 " + rank + " 名 🏆"
+              : "上报成功！去开始界面的排行榜看看你的名次。", true);
+            toast(rank > 0 ? "🏆 全网第 " + rank + " 名！" : "🏆 成绩已上报排行榜");
+          }).catch(function () {
+            lbEnqueue(entry);
+            btn.disabled = false;
+            btn.textContent = "上报";
+            msg("服务器暂时连不上，成绩已存在手机里，下次打开自动补报，不用担心。");
+          });
+        });
+      }
+
+
       function levelComplete() {
         var gained = S.score - S.scoreAtLevelStart;
         var treasureRatio = S.treasureTotal ? S.treasureGot / S.treasureTotal : 1;
@@ -2228,11 +2471,13 @@
               [fmtTime(S.totalTime), "总用时"],
               [stars + " 星", "本关评价"]
             ]) +
+            lbSubmitHtml() +
             '<div class="btn-row"><button class="btn primary display" id="againBtn">再玩一次</button></div>' +
             '<button class="menu-btn" id="menuBtn">回存档界面选关</button>'
           );
           bindBtn("againBtn", function () { startLevel(0, false); });
           bindBtn("menuBtn", function () { showStart(false); });
+          bindLbSubmit();
         } else {
           showOverlay(
             '<h2 class="display">第 ' + (S.level + 1) + ' 关通过！</h2>' + starHtml +
@@ -2243,6 +2488,7 @@
               [S.steps + " 步", "移动步数"],
               [fmtTime(S.seconds), "本关用时"]
             ]) +
+            lbSubmitHtml() +
             '<div class="btn-row">' +
               '<button class="btn" id="replayBtn">重玩本关</button>' +
               '<button class="btn primary display" id="nextBtn">下一关</button>' +
@@ -2251,6 +2497,7 @@
           );
           bindBtn("nextBtn", function () { startLevel(S.level + 1, true); });
           bindBtn("menuBtn", function () { showStart(false); });
+          bindLbSubmit();
           bindBtn("replayBtn", function () {
             S.score = S.scoreAtLevelStart;
             S.totalTime -= S.seconds;
@@ -3168,6 +3415,7 @@
       updateHUD();
       setObjective();
       showStart();
+      lbFlushQueue();
       resize();
       requestAnimationFrame(draw);
 
