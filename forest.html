@@ -772,7 +772,12 @@
         <p class="changelog-sub">森林寻宝闯关 · W 工作室</p>
         <ul class="changelog-list">
           <li>
-            <div class="changelog-meta"><span class="ver-chip">v1.5</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <div class="changelog-meta"><span class="ver-chip">v1.6</span><span class="date">2026-12-27</span><span class="latest">最新</span></div>
+            <p class="changelog-title">优化关卡布局，道路更通畅</p>
+            <p class="changelog-desc">树和石头更少、更分散，不再相邻成片；每关都保证有两条路通往钥匙和大门，野兽也不会堵在门口和钥匙旁。难度靠迷雾、陷阱和野兽，不靠堵路。</p>
+          </li>
+          <li>
+            <div class="changelog-meta"><span class="ver-chip">v1.5</span><span class="date">2026-12-27</span></div>
             <p class="changelog-title">优化体验</p>
             <p class="changelog-desc">优化体验，游玩更顺畅。</p>
           </li>
@@ -810,19 +815,21 @@
       "use strict";
       /* ================= 配置 ================= */
       var COLS = 9, ROWS = 9;
-      /* 共 10 关。v1.4 起树/石比旧版少约三成且分布更分散（见 genLevel），
-         难度改由陷阱、野兽、迷雾和钥匙距离（keyDist：钥匙离起点的最短步数）递进 */
+      /* 共 10 关。v1.6 起树/石大幅减少（全关卡上限 14 个）、互不相邻，
+         每关保证起点→钥匙→大门都有两条不重叠的通路（见 genLevel）；
+         难度由陷阱、野兽、迷雾和钥匙距离（keyDist：钥匙离起点的最短步数）递进，
+         不靠障碍堵路 */
       var LEVELS = [
-        { name: "迷雾小径", walls: 8,  traps: 1,  monsters: 0, coins: 4,  gems: 1, chests: 0, berries: 1, fog: 2.7,  keyDist: 6,  intro: "雾气弥漫的小径，宝物在等你" },
-        { name: "林间溪谷", walls: 11, traps: 2,  monsters: 1, coins: 5,  gems: 2, chests: 0, berries: 1, fog: 2.6,  keyDist: 6,  intro: "小心，野兽在林子里巡逻" },
-        { name: "蘑菇密林", walls: 14, traps: 3,  monsters: 1, coins: 6,  gems: 2, chests: 1, berries: 1, fog: 2.5,  keyDist: 7,  intro: "密林深处藏着一只宝箱" },
-        { name: "野兽领地", walls: 15, traps: 4,  monsters: 2, coins: 6,  gems: 3, chests: 1, berries: 2, fog: 2.5,  keyDist: 7,  intro: "两头野兽守着这片林子" },
-        { name: "古树迷宫", walls: 18, traps: 5,  monsters: 2, coins: 7,  gems: 3, chests: 1, berries: 2, fog: 2.4,  keyDist: 8,  intro: "古树盘根错节，别迷路" },
-        { name: "宝藏之心", walls: 19, traps: 6,  monsters: 3, coins: 8,  gems: 4, chests: 2, berries: 2, fog: 2.4,  keyDist: 8,  intro: "三头野兽守着宝藏，穿过去还有更深的林子" },
-        { name: "月影沼泽", walls: 20, traps: 7,  monsters: 3, coins: 8,  gems: 4, chests: 2, berries: 2, fog: 2.3,  keyDist: 9,  intro: "沼泽里陷阱密布，看清脚下再走" },
-        { name: "荆棘峡谷", walls: 21, traps: 8,  monsters: 3, coins: 9,  gems: 4, chests: 2, berries: 3, fog: 2.25, keyDist: 9,  intro: "峡谷雾更浓了，浆果能回血，别省着" },
-        { name: "幽雾松林", walls: 22, traps: 9,  monsters: 4, coins: 9,  gems: 5, chests: 3, berries: 3, fog: 2.15, keyDist: 10, intro: "四头野兽在雾里游荡，宝箱也更多了" },
-        { name: "森林王座", walls: 23, traps: 10, monsters: 4, coins: 10, gems: 5, chests: 3, berries: 3, fog: 2.05, keyDist: 10, intro: "最后一关，森林王座就在浓雾之后" }
+        { name: "迷雾小径", walls: 6,  traps: 1,  monsters: 0, coins: 4,  gems: 1, chests: 0, berries: 1, fog: 2.7,  keyDist: 6,  intro: "雾气弥漫的小径，宝物在等你" },
+        { name: "林间溪谷", walls: 7, traps: 2,  monsters: 1, coins: 5,  gems: 2, chests: 0, berries: 1, fog: 2.6,  keyDist: 6,  intro: "小心，野兽在林子里巡逻" },
+        { name: "蘑菇密林", walls: 8, traps: 3,  monsters: 1, coins: 6,  gems: 2, chests: 1, berries: 1, fog: 2.5,  keyDist: 7,  intro: "密林深处藏着一只宝箱" },
+        { name: "野兽领地", walls: 9, traps: 4,  monsters: 2, coins: 6,  gems: 3, chests: 1, berries: 2, fog: 2.5,  keyDist: 7,  intro: "两头野兽守着这片林子" },
+        { name: "古树迷宫", walls: 10, traps: 5,  monsters: 2, coins: 7,  gems: 3, chests: 1, berries: 2, fog: 2.4,  keyDist: 8,  intro: "古树盘根错节，别迷路" },
+        { name: "宝藏之心", walls: 11, traps: 6,  monsters: 3, coins: 8,  gems: 4, chests: 2, berries: 2, fog: 2.4,  keyDist: 8,  intro: "三头野兽守着宝藏，穿过去还有更深的林子" },
+        { name: "月影沼泽", walls: 12, traps: 7,  monsters: 3, coins: 8,  gems: 4, chests: 2, berries: 2, fog: 2.3,  keyDist: 9,  intro: "沼泽里陷阱密布，看清脚下再走" },
+        { name: "荆棘峡谷", walls: 12, traps: 8,  monsters: 3, coins: 9,  gems: 4, chests: 2, berries: 3, fog: 2.25, keyDist: 9,  intro: "峡谷雾更浓了，浆果能回血，别省着" },
+        { name: "幽雾松林", walls: 13, traps: 9,  monsters: 4, coins: 9,  gems: 5, chests: 3, berries: 3, fog: 2.15, keyDist: 10, intro: "四头野兽在雾里游荡，宝箱也更多了" },
+        { name: "森林王座", walls: 14, traps: 10, monsters: 4, coins: 10, gems: 5, chests: 3, berries: 3, fog: 2.05, keyDist: 10, intro: "最后一关，森林王座就在浓雾之后" }
       ];
       var VALUES = { coin: 10, gem: 50, chest: 100, berry: 20 };
       /* 野兽玩法（防堵死）：感知范围外不追、追满步数就放弃回窝、
@@ -1058,141 +1065,252 @@
         return path;
       }
 
-      /* ================= 关卡生成 ================= */
+      /* ================= 关卡生成 =================
+         v1.6 构造式生成（不再靠随机堆障碍碰运气）：
+         1) 先定钥匙和野兽窝：野兽窝距起点、钥匙、大门各至少 5 格，
+            彼此至少隔 3 格，且窝的上下左右都不放障碍（开阔地，不堵瓶颈）；
+         2) 再逐个放树/石：总数上限 14、任意两个障碍八邻域互不相邻
+            （周围留空、不成片），起点和大门周围 2 格内不放；
+            每放一个都校验「起点→钥匙」和「钥匙→大门」仍各有两条
+            不重叠的通路（去掉任意一格都还有路），会堵成唯一出口的
+            障碍直接不放；
+         3) 陷阱逐个放时同样校验：避开全部陷阱和野兽窝也走得通，
+            且陷阱不贴钥匙、不贴野兽窝、不进安全区。
+         难度靠迷雾、陷阱、野兽数量和钥匙距离，不靠堵路。 */
+      /* GEN-START（生成算法，独立校验脚本按此标记抽取） */
+      function manhattan(ax, ay, bx, by) { return Math.abs(ax - bx) + Math.abs(ay - by); }
+      /* 数组版 BFS（生成校验专用，快）：blocked 为 Uint8Array(COLS*ROWS)，
+         extraIdx 为额外封死的一格下标（-1 表示没有） */
+      function gridBfs(sx, sy, blocked, extraIdx) {
+        var dist = new Int16Array(COLS * ROWS), prev = new Int16Array(COLS * ROWS);
+        for (var i = 0; i < dist.length; i++) { dist[i] = -1; prev[i] = -1; }
+        var q = [sy * COLS + sx];
+        dist[q[0]] = 0;
+        for (var h = 0; h < q.length; h++) {
+          var cur = q[h], cx = cur % COLS, cy = (cur / COLS) | 0;
+          var nb = [cur + 1, cur - 1, cur + COLS, cur - COLS];
+          var ok = [cx < COLS - 1, cx > 0, cy < ROWS - 1, cy > 0];
+          for (var d = 0; d < 4; d++) {
+            if (!ok[d]) continue;
+            var n = nb[d];
+            if (dist[n] >= 0 || blocked[n] || n === extraIdx) continue;
+            dist[n] = dist[cur] + 1; prev[n] = cur; q.push(n);
+          }
+        }
+        return { dist: dist, prev: prev };
+      }
+      /* A→B 是否有两条不重叠的通路：等价于「去掉任意一格仍有路」。
+         分隔格必在某一条既有通路上，只需逐格封死这条通路的中间格验证 */
+      function hasDualPath(ax, ay, bx, by, blocked) {
+        var res = gridBfs(ax, ay, blocked, -1), bi = by * COLS + bx;
+        if (res.dist[bi] < 0) return false;
+        var path = [bi], cur = bi;
+        while (cur !== ay * COLS + ax) { cur = res.prev[cur]; path.push(cur); }
+        for (var i = 1; i < path.length - 1; i++) {
+          if (gridBfs(ax, ay, blocked, path[i]).dist[bi] < 0) return false;
+        }
+        return true;
+      }
+      /* 野兽窝选点：贪心挑离已选窝最远的，彼此至少隔 minSep 格 */
+      function pickMonsterHomes(cands, count, minSep) {
+        if (count === 0) return [];
+        for (var t = 0; t < 30; t++) {
+          if (!cands.length) return null;
+          var chosen = [cands[rand(cands.length)]];
+          while (chosen.length < count) {
+            var best = null, bestScore = -1;
+            for (var i = 0; i < cands.length; i++) {
+              var c = cands[i], dMin = 99, dup = false;
+              for (var o = 0; o < chosen.length; o++) {
+                if (chosen[o] === c) { dup = true; break; }
+                dMin = Math.min(dMin, manhattan(c.x, c.y, chosen[o].x, chosen[o].y));
+              }
+              if (dup || dMin < minSep) continue;
+              var score = dMin * 10 + Math.random() * 3;
+              if (score > bestScore) { bestScore = score; best = c; }
+            }
+            if (!best) break;
+            chosen.push(best);
+          }
+          if (chosen.length >= count) return chosen;
+        }
+        return null;
+      }
+      /* 一次构造尝试：成功返回布局，失败返回 null 由 genLevel 重试 */
+      function tryGenLayout(idx, cfg) {
+        /* 1) 钥匙：离起点够远、离大门至少 4 格不贴门 */
+        var keyCands = [], x, y;
+        for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
+          if (manhattan(x, y, START.x, START.y) >= Math.max(6, cfg.keyDist - 2) &&
+              manhattan(x, y, EXIT.x, EXIT.y) >= 4) keyCands.push({ x: x, y: y });
+        }
+        var keyCell = keyCands[rand(keyCands.length)];
+        /* 2) 野兽窝：距起点、钥匙、大门各至少 5 格，彼此至少隔 3 格 */
+        var homeCands = [];
+        for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
+          if (manhattan(x, y, START.x, START.y) >= 5 &&
+              manhattan(x, y, EXIT.x, EXIT.y) >= 5 &&
+              manhattan(x, y, keyCell.x, keyCell.y) >= 5) homeCands.push({ x: x, y: y });
+        }
+        var homes = pickMonsterHomes(homeCands, cfg.monsters, 3) ||
+                    pickMonsterHomes(homeCands, cfg.monsters, 2);
+        if (!homes) return null;
+        /* 3) 禁放障碍区：起点/大门周围 2 格、钥匙和野兽窝的十字邻格 */
+        var reserved = new Uint8Array(COLS * ROWS);
+        for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
+          if (manhattan(x, y, START.x, START.y) <= 2 ||
+              manhattan(x, y, EXIT.x, EXIT.y) <= 2) reserved[y * COLS + x] = 1;
+        }
+        function reservePlus(c) {
+          reserved[c.y * COLS + c.x] = 1;
+          var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+          for (var d = 0; d < 4; d++) {
+            var nx = c.x + dirs[d][0], ny = c.y + dirs[d][1];
+            if (inBounds(nx, ny)) reserved[ny * COLS + nx] = 1;
+          }
+        }
+        reservePlus(keyCell);
+        homes.forEach(reservePlus);
+        /* 4) 逐个放障碍：八邻域无其他障碍，且不破坏双通路才放 */
+        var cells = [];
+        for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
+          if (!reserved[y * COLS + x]) cells.push({ x: x, y: y });
+        }
+        shuffle(cells);
+        var blocked = new Uint8Array(COLS * ROWS), placed = 0;
+        for (var ci = 0; ci < cells.length && placed < cfg.walls; ci++) {
+          var c = cells[ci], adjacent = false;
+          for (var dy = -1; dy <= 1 && !adjacent; dy++)
+            for (var dx = -1; dx <= 1; dx++) {
+              var ax = c.x + dx, ay = c.y + dy;
+              if (inBounds(ax, ay) && blocked[ay * COLS + ax]) { adjacent = true; break; }
+            }
+          if (adjacent) continue;
+          blocked[c.y * COLS + c.x] = 1;
+          if (hasDualPath(START.x, START.y, keyCell.x, keyCell.y, blocked) &&
+              hasDualPath(keyCell.x, keyCell.y, EXIT.x, EXIT.y, blocked)) placed++;
+          else blocked[c.y * COLS + c.x] = 0;
+        }
+        if (placed < cfg.walls) return null;
+        /* 5) 钥匙实际步数达标、全部空地可达（不留孤岛） */
+        var res = gridBfs(START.x, START.y, blocked, -1);
+        var exitRes = gridBfs(EXIT.x, EXIT.y, blocked, -1);
+        var ki = keyCell.y * COLS + keyCell.x;
+        if (res.dist[ki] < cfg.keyDist || exitRes.dist[ki] < 4) return null;
+        var reachable = 0;
+        for (var i = 0; i < res.dist.length; i++) if (res.dist[i] >= 0) reachable++;
+        if (reachable < COLS * ROWS - placed) return null;
+        return { blocked: blocked, keyCell: keyCell, homes: homes, dist: res.dist };
+      }
+      /* 在布局上放宝物和陷阱；陷阱逐个校验「避开陷阱+野兽窝仍走得通」 */
+      function placeContents(idx, cfg, layout) {
+        var free = [], x, y;
+        for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
+          if (layout.blocked[y * COLS + x]) continue;
+          if ((x === START.x && y === START.y) || (x === EXIT.x && y === EXIT.y)) continue;
+          free.push({ x: x, y: y, d: layout.dist[y * COLS + x] });
+        }
+        var used = {};
+        used[key(layout.keyCell.x, layout.keyCell.y)] = true;
+        layout.homes.forEach(function (h) { used[key(h.x, h.y)] = true; });
+        function take(minD) {
+          var cands = free.filter(function (c) { return !used[key(c.x, c.y)] && c.d >= minD; });
+          if (!cands.length) return null;
+          var c = cands[rand(cands.length)];
+          used[key(c.x, c.y)] = true;
+          return c;
+        }
+        var items = {};
+        items[key(layout.keyCell.x, layout.keyCell.y)] = "key";
+        var plan = [["chest", cfg.chests, 5], ["gem", cfg.gems, 3], ["coin", cfg.coins, 2], ["berry", cfg.berries, 3]];
+        for (var p = 0; p < plan.length; p++) {
+          for (var n = 0; n < plan[p][1]; n++) {
+            var c = take(plan[p][2]) || take(2) || take(0);
+            if (!c) return null;
+            items[key(c.x, c.y)] = plan[p][0];
+          }
+        }
+        /* 陷阱：不进安全区、不贴钥匙、不贴野兽窝；逐个放并校验
+           避开全部陷阱和野兽窝时起点→钥匙→大门仍走得通 */
+        var trapBlocked = new Uint8Array(layout.blocked);
+        layout.homes.forEach(function (h) { trapBlocked[h.y * COLS + h.x] = 1; });
+        var trapCands = free.filter(function (c) {
+          if (used[key(c.x, c.y)] || isSafeZone(c.x, c.y)) return false;
+          if (manhattan(c.x, c.y, layout.keyCell.x, layout.keyCell.y) <= 1) return false;
+          return layout.homes.every(function (h) { return manhattan(c.x, c.y, h.x, h.y) > 1; });
+        });
+        shuffle(trapCands);
+        trapCands.sort(function (a, b) { return (b.d >= 3) - (a.d >= 3); });
+        var traps = {}, trapsPlaced = 0;
+        for (var t = 0; t < trapCands.length && trapsPlaced < cfg.traps; t++) {
+          var tc = trapCands[t], ti = tc.y * COLS + tc.x;
+          trapBlocked[ti] = 1;
+          var toKey = gridBfs(START.x, START.y, trapBlocked, -1)
+            .dist[layout.keyCell.y * COLS + layout.keyCell.x];
+          var toExit = gridBfs(layout.keyCell.x, layout.keyCell.y, trapBlocked, -1)
+            .dist[EXIT.y * COLS + EXIT.x];
+          if (toKey >= 0 && toExit >= 0) { traps[key(tc.x, tc.y)] = true; trapsPlaced++; }
+          else trapBlocked[ti] = 0;
+        }
+        if (trapsPlaced < cfg.traps) return null;
+        return { items: items, traps: traps };
+      }
+      function applyLayout(idx, layout, contents) {
+        var walls = {};
+        for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+          if (layout.blocked[y * COLS + x]) {
+            walls[key(x, y)] = hash(x, y, idx * 7 + 3) < 0.22 ? "rock" : "tree";
+          }
+        }
+        S.walls = walls;
+        S.items = contents.items;
+        S.traps = contents.traps;
+        S.monsters = layout.homes.map(function (h) {
+          return {
+            x: h.x, y: h.y, px: h.x, py: h.y, face: -1, anim: null,
+            homeX: h.x, homeY: h.y, state: "wander",
+            chaseTurns: 0, cooldown: 0, rest: false, mood: "", moodUntil: 0
+          };
+        });
+        S.keyPos = { x: layout.keyCell.x, y: layout.keyCell.y };
+      }
+      /* 极端兜底布局（正常重试内几乎必然成功，这里保证永不生成坏关）：
+         稀疏固定障碍 + 钥匙在上方中部 + 野兽窝在开阔处，同样满足全部保证 */
+      function fallbackLayout(cfg) {
+        var blocked = new Uint8Array(COLS * ROWS);
+        var spots = [[2,2],[4,2],[6,2],[4,4],[6,4],[4,6]];
+        for (var i = 0; i < Math.min(cfg.walls, spots.length); i++) {
+          blocked[spots[i][1] * COLS + spots[i][0]] = 1;
+        }
+        var keyCell = { x: 4, y: 0 };
+        var homes = [{ x: 8, y: 8 }, { x: 2, y: 5 }, { x: 6, y: 6 }, { x: 1, y: 3 }]
+          .slice(0, cfg.monsters);
+        return {
+          blocked: blocked, keyCell: keyCell, homes: homes,
+          dist: gridBfs(START.x, START.y, blocked, -1).dist
+        };
+      }
       function genLevel(idx) {
         var cfg = LEVELS[idx];
-        for (var attempt = 0; attempt < 400; attempt++) {
-          var walls = {};
-          var cells = [];
-          for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
-            var nearStart = Math.abs(x - START.x) + Math.abs(y - START.y) <= 1;
-            var nearExit = Math.abs(x - EXIT.x) + Math.abs(y - EXIT.y) <= 1;
-            if (!nearStart && !nearExit) cells.push([x, y]);
-          }
-          /* 树/石分散布点：洗牌后逐格按「周围已有障碍数」概率接受——
-             孤立格大概率放、贴着已有障碍的格子小概率放、凑 2x2 石堆几乎不放。
-             这样障碍自然散开、偶有两三棵挨着，不再成片堵路，通路宽敞 */
-          var acceptP = [0.65, 0.22, 0.04, 0.005];
-          var placed = 0;
-          for (var pass = 0; pass < 12 && placed < cfg.walls; pass++) {
-            shuffle(cells);
-            for (var ci = 0; ci < cells.length && placed < cfg.walls; ci++) {
-              var cx = cells[ci][0], cy = cells[ci][1];
-              if (walls[key(cx, cy)]) continue;
-              var adj = 0;
-              var orth = [[1,0],[-1,0],[0,1],[0,-1]];
-              for (var oi = 0; oi < 4; oi++) if (walls[key(cx + orth[oi][0], cy + orth[oi][1])]) adj++;
-              var block = 0;
-              var corners = [[0,0],[-1,0],[0,-1],[-1,-1]];
-              for (var bi = 0; bi < 4 && !block; bi++) {
-                var filled = 0;
-                var sq = [[0,0],[1,0],[0,1],[1,1]];
-                for (var si = 0; si < 4; si++) {
-                  var sx = cx + corners[bi][0] + sq[si][0], sy = cy + corners[bi][1] + sq[si][1];
-                  if (!(sx === cx && sy === cy) && walls[key(sx, sy)]) filled++;
-                }
-                if (filled === 3) block = 1;
-              }
-              var prob = acceptP[Math.min(adj, 3)] * (block ? 0.05 : 1);
-              if (pass >= 6) prob = Math.min(1, prob * 2.5); // 后几轮放宽，保证放满
-              if (Math.random() < prob) {
-                walls[key(cx, cy)] = hash(cx, cy, idx * 7 + 3) < 0.22 ? "rock" : "tree";
-                placed++;
-              }
-            }
-          }
-          if (placed < cfg.walls) continue;
-          var res = bfs(START.x, START.y, function (x, y) { return !!walls[key(x, y)]; });
-          if (res.dist[key(EXIT.x, EXIT.y)] === undefined) continue;
-          /* 通路质量：九成以上空地要能走到，不留死胡同孤岛 */
-          var reachable = 0;
-          for (var ry = 0; ry < ROWS; ry++) for (var rx = 0; rx < COLS; rx++) {
-            if (!walls[key(rx, ry)] && res.dist[key(rx, ry)] !== undefined) reachable++;
-          }
-          if (reachable < (COLS * ROWS - cfg.walls) * 0.9) continue;
-
-          var free = [];
-          for (var fy = 0; fy < ROWS; fy++) for (var fx = 0; fx < COLS; fx++) {
-            if (walls[key(fx, fy)]) continue;
-            if (res.dist[key(fx, fy)] === undefined) continue;
-            if ((fx === START.x && fy === START.y) || (fx === EXIT.x && fy === EXIT.y)) continue;
-            free.push({ x: fx, y: fy, d: res.dist[key(fx, fy)] });
-          }
-          var need = 1 + cfg.coins + cfg.gems + cfg.chests + cfg.berries + cfg.traps + cfg.monsters;
-          if (free.length < need + 4) continue;
-
-          var used = {};
-          function take(minD, maxD, filter) {
-            var cands = free.filter(function (c) {
-              return !used[key(c.x, c.y)] && c.d >= minD && (maxD === undefined || c.d <= maxD) &&
-                (!filter || filter(c));
-            });
-            if (!cands.length) return null;
-            var c = cands[rand(cands.length)];
-            used[key(c.x, c.y)] = true;
-            return c;
-          }
-          /* 钥匙：离起点至少 keyDist 步、离大门至少 4 步不贴门，且整条
-             「起点→钥匙→大门」路线够长（越往后越长），障碍变疏也不太简单。
-             free 里的格子都从起点可达，再用大门出发的 BFS 验钥匙到门可达 */
-          var exitRes = bfs(EXIT.x, EXIT.y, function (x, y) { return !!walls[key(x, y)]; });
-          var minRoute = 16 + Math.floor(idx * 0.8);
-          var keyCands = free.filter(function (c) {
-            var toExit = exitRes.dist[key(c.x, c.y)];
-            return c.d >= (cfg.keyDist || 6) && toExit !== undefined && toExit >= 4 &&
-              c.d + toExit >= minRoute;
-          });
-          if (!keyCands.length) {
-            keyCands = free.filter(function (c) {
-              var toExit = exitRes.dist[key(c.x, c.y)];
-              return c.d >= 6 && toExit !== undefined && toExit >= 4;
-            });
-          }
-          if (!keyCands.length) continue;
-          var keyCell = keyCands[rand(keyCands.length)];
-          used[key(keyCell.x, keyCell.y)] = true;
-          var items = {};
-          items[key(keyCell.x, keyCell.y)] = "key";
-          var ok = true;
-          var plan = [["chest", cfg.chests, 5], ["gem", cfg.gems, 3], ["coin", cfg.coins, 2], ["berry", cfg.berries, 3]];
-          for (var p = 0; p < plan.length && ok; p++) {
-            for (var n = 0; n < plan[p][1]; n++) {
-              var c = take(plan[p][2]) || take(2);
-              if (!c) { ok = false; break; }
-              items[key(c.x, c.y)] = plan[p][0];
-            }
-          }
-          if (!ok) continue;
-          var traps = {};
-          for (var t = 0; t < cfg.traps; t++) {
-            var tc = take(3, undefined, function (c) { return !isSafeZone(c.x, c.y); }) ||
-                     take(2, undefined, function (c) { return !isSafeZone(c.x, c.y); });
-            if (!tc) { ok = false; break; }
-            traps[key(tc.x, tc.y)] = true;
-          }
-          if (!ok) continue;
-          var monsters = [];
-          for (var m = 0; m < cfg.monsters; m++) {
-            var notSafe = function (c) {
-              return !isSafeZone(c.x, c.y) &&
-                Math.abs(c.x - keyCell.x) + Math.abs(c.y - keyCell.y) > 1;
-            };
-            var mc = take(6, undefined, notSafe) || take(4, undefined, notSafe);
-            if (!mc) { ok = false; break; }
-            monsters.push({
-              x: mc.x, y: mc.y, px: mc.x, py: mc.y, face: -1, anim: null,
-              homeX: mc.x, homeY: mc.y, state: "wander",
-              chaseTurns: 0, cooldown: 0, rest: false, mood: "", moodUntil: 0
-            });
-          }
-          if (!ok) continue;
-
-          S.walls = walls; S.items = items; S.traps = traps; S.monsters = monsters;
-          S.keyPos = { x: keyCell.x, y: keyCell.y };
+        for (var attempt = 0; attempt < 250; attempt++) {
+          var layout = tryGenLayout(idx, cfg);
+          if (!layout) continue;
+          var contents = placeContents(idx, cfg, layout);
+          if (!contents) continue;
+          applyLayout(idx, layout, contents);
           return true;
         }
-        return false;
+        var fb = fallbackLayout(cfg);
+        var fbContents = placeContents(idx, cfg, fb);
+        if (fbContents) { applyLayout(idx, fb, fbContents); return true; }
+        /* 最后兜底：空地 + 钥匙，保证关卡可玩、状态不残留上一关 */
+        applyLayout(idx, fb, {
+          items: (function () { var o = {}; o[key(fb.keyCell.x, fb.keyCell.y)] = "key"; return o; })(),
+          traps: {}
+        });
+        return true;
       }
+      /* GEN-END */
 
       function reveal() {
         var fog = LEVELS[S.level].fog;
@@ -1637,10 +1755,14 @@
       /* ================= 野兽 AI =================
          状态机：wander 游荡 / chase 追击 / return 放弃后回窝。
          追击有感知范围与步数上限，移动隔一回合喘一口气（玩家走 2 步它走 1 步），
-         不进安全区、不堵死玩家出口；咬到人会被驱散并进入冷却。 */
+         不进安全区、不守钥匙和大门、不堵死玩家路线；咬到人会被驱散并进入冷却。 */
       function monsterPassable(m, x, y, allowPlayer) {
         if (!inBounds(x, y) || isWall(x, y)) return false;
         if (isSafeZone(x, y)) return false;
+        /* 不守钥匙：钥匙没被拿走前，野兽不进钥匙格及其上下左右
+           （大门相邻格已在安全区内，同样进不去） */
+        if (S.keyPos && !S.hasKey &&
+            Math.abs(x - S.keyPos.x) + Math.abs(y - S.keyPos.y) <= 1) return false;
         if (S.items[key(x, y)] || S.traps[key(x, y)]) return false;
         if (x === S.player.x && y === S.player.y) return !!allowPlayer;
         return !S.monsters.some(function (o) { return o !== m && o.x === x && o.y === y; });
@@ -1655,12 +1777,28 @@
         });
         return Object.keys(res.dist).length;
       }
-      /* 这一步会不会把玩家封进小死角（活动空间不足且比现在更小） */
+      /* 玩家到当前目标（钥匙/大门）是否还有路；野兽 m 假定站在 mx,my，
+         mx=-1 表示这头野兽不在场上（用来判断是不是它堵的路） */
+      function playerRouteOpen(m, mx, my) {
+        var target = S.hasKey ? EXIT : S.keyPos;
+        if (!target) return true;
+        if (S.player.x === target.x && S.player.y === target.y) return true;
+        var res = bfs(S.player.x, S.player.y, function (x, y) {
+          if (isWall(x, y)) return true;
+          if (x === mx && y === my) return true;
+          return S.monsters.some(function (o) { return o !== m && o.x === x && o.y === y; });
+        });
+        return res.dist[key(target.x, target.y)] !== undefined;
+      }
+      /* 这一步会不会把玩家封进小死角，或堵死去钥匙/大门的唯一路线 */
       function moveSealsPlayer(m, nx, ny) {
         if (nx === S.player.x && ny === S.player.y) return false; // 扑咬后会驱散，不算堵
         var before = escapeRoom(m, m.x, m.y);
         var after = escapeRoom(m, nx, ny);
-        return after < MONSTER_MIN_ESCAPE && after < before;
+        if (after < MONSTER_MIN_ESCAPE && after < before) return true;
+        /* 走到新位置后路线断了、而它不在场时路线是通的：这一步不许走 */
+        if (!playerRouteOpen(m, nx, ny) && playerRouteOpen(m, -1, -1)) return true;
+        return false;
       }
       function monsterNeighbors(m) {
         return [[1,0],[-1,0],[0,1],[0,-1]]
@@ -1683,15 +1821,19 @@
         if (!opts.length) return false;
         var curRoom = escapeRoom(m, m.x, m.y);
         var curDist = Math.abs(m.x - S.player.x) + Math.abs(m.y - S.player.y);
+        var curRoute = playerRouteOpen(m, m.x, m.y);
         var scored = opts.map(function (p) {
           return {
             p: p,
+            route: playerRouteOpen(m, p[0], p[1]) ? 1 : 0,
             room: escapeRoom(m, p[0], p[1]),
             dist: Math.abs(p[0] - S.player.x) + Math.abs(p[1] - S.player.y)
           };
-        }).sort(function (a, b) { return (b.room - a.room) || (b.dist - a.dist); });
+        }).sort(function (a, b) {
+          return (b.route - a.route) || (b.room - a.room) || (b.dist - a.dist);
+        });
         var best = scored[0];
-        if (best.room > curRoom || best.dist > curDist) {
+        if ((best.route && !curRoute) || best.room > curRoom || best.dist > curDist) {
           moveMonster(m, best.p);
           return true;
         }
@@ -1805,6 +1947,11 @@
           if (!m.state) { // 兜底：旧状态没有 AI 字段时补齐
             m.homeX = m.x; m.homeY = m.y; m.state = "wander";
             m.chaseTurns = 0; m.cooldown = 0; m.rest = false; m.mood = ""; m.moodUntil = 0;
+          }
+          /* 自己正堵着去钥匙/大门的路线就先让开，本回合不追人 */
+          if (!playerRouteOpen(m, m.x, m.y) && playerRouteOpen(m, -1, -1)) {
+            stepAside(m);
+            return;
           }
           var res = bfs(m.x, m.y, function (x, y) { return !monsterPassable(m, x, y, true); });
           var dist = res.dist[key(S.player.x, S.player.y)];
@@ -1993,7 +2140,7 @@
           '<div class="level-grid">' + levelGrid + "</div>" +
           '<div class="menu-links">' +
             '<button class="changelog-btn" id="changelogBtn" aria-haspopup="dialog" aria-controls="changelogOverlay">' +
-              '<span class="ver-chip">v1.5</span><span>更新日志</span><span aria-hidden="true">›</span>' +
+              '<span class="ver-chip">v1.6</span><span>更新日志</span><span aria-hidden="true">›</span>' +
             "</button>" +
             (progress && !confirmReset
               ? '<button class="reset-btn" id="resetBtn">清除存档重新开始</button>'
