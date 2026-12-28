@@ -355,6 +355,32 @@
   .lb-btn.ghost { color: #ffe9a8; background: rgba(255,201,77,.12); border: 1px solid rgba(255,201,77,.55); }
   .lb-status { margin-top: 8px; font-size: 13px; line-height: 1.55; color: #eef1ff; }
   .lb-status:empty { display: none; }
+  /* ---------- SVIP 解锁弹窗 ---------- */
+  .svip-overlay { z-index: 8; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .78); }
+  .svip-card { width: min(340px, 100%); }
+  .svip-card[hidden], .svip-box[hidden] { display: none; }
+  .svip-box { display: flex; flex-direction: column; gap: 11px; }
+  .svip-link {
+    align-self: center; padding: 4px 10px; border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 12.5px; font-weight: 700; color: #b9c3f2; touch-action: manipulation;
+  }
+  .svip-switch {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    min-height: 52px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 17px; font-weight: 800; color: #ffe9a8;
+    background: rgba(255, 201, 77, .12); border: 1px solid rgba(255, 201, 77, .55);
+    touch-action: manipulation;
+  }
+  .svip-switch-track {
+    position: relative; flex: 0 0 auto; width: 54px; height: 30px; border-radius: 999px;
+    background: rgba(255,255,255,.18); transition: background .18s;
+  }
+  .svip-switch-thumb {
+    position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+    background: #eef1ff; transition: left .18s;
+  }
+  .svip-switch[aria-checked="true"] .svip-switch-track { background: linear-gradient(180deg, #ffe9a8, #ffb52e); }
+  .svip-switch[aria-checked="true"] .svip-switch-thumb { left: 27px; background: #5a3603; }
   /* ---------- 控制按钮 ---------- */
   .controls { flex: 0 0 auto; display: flex; flex-wrap: nowrap; gap: 7px; width: 100%; }
   .controls button {
@@ -370,25 +396,25 @@
   .controls button:active { transform: translateY(1px); }
   .controls button[aria-pressed="false"] { opacity: .55; }
   .controls button.primary { background: linear-gradient(180deg, #ffe9a8, #ffb52e); color: #5a3603; border-color: transparent; }
-  /* ---------- 主人模式工具条（仅主人链接显示） ---------- */
-  .owner-bar {
+  /* ---------- SVIP工具条（仅SVIP 开启时显示） ---------- */
+  .svip-bar {
     flex: 0 0 auto; width: 100%;
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
     padding: 7px 8px; border-radius: 14px;
     background: linear-gradient(180deg, rgba(255,201,77,.18), rgba(255,201,77,.08));
     border: 1px solid rgba(255,201,77,.65);
   }
-  .owner-bar[hidden] { display: none; }
-  .owner-tag { font-size: 13px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
-  .owner-bar button, .owner-bar select {
+  .svip-bar[hidden] { display: none; }
+  .svip-tag { font-size: 13px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
+  .svip-bar button, .svip-bar select {
     min-height: 32px; padding: 5px 10px; border-radius: 999px;
     font: inherit; font-size: 12.5px; font-weight: 700; color: #ffe9a8;
     background: rgba(20,26,61,.72); border: 1px solid rgba(255,201,77,.55);
     touch-action: manipulation; cursor: pointer;
   }
-  .owner-bar button:active { transform: translateY(1px); }
-  .owner-bar select { max-width: 132px; }
-  .owner-bar label { font-size: 12px; color: #eef1ff; white-space: nowrap; }
+  .svip-bar button:active { transform: translateY(1px); }
+  .svip-bar select { max-width: 132px; }
+  .svip-bar label { font-size: 12px; color: #eef1ff; white-space: nowrap; }
   /* ---------- 进化图鉴：单行 ---------- */
   .evolution {
     flex: 0 0 auto; width: 100%;
@@ -449,7 +475,7 @@
     .controls { grid-column: 1; grid-row: 3; flex-wrap: wrap; }
     .controls button { flex: 1 1 44%; min-height: 36px; }
     .evolution { display: none; }
-    .owner-bar { grid-column: 1; grid-row: 4; }
+    .svip-bar { grid-column: 1; grid-row: 4; }
     .declaration { grid-column: 1; grid-row: 5; }
     .stage-wrap { grid-column: 2; grid-row: 1 / span 5; min-height: 0; }
   }
@@ -502,7 +528,8 @@
       <button class="big-btn" id="startBtn" type="button">开始游戏</button>
       <div class="start-links">
         <button class="changelog-btn" id="rankBtn" type="button" aria-haspopup="dialog">🏆 排行榜</button>
-        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.7</span></button>
+        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.9</span></button>
+        <button class="changelog-btn svip-entry" type="button" aria-haspopup="dialog">👑 解锁SVIP</button>
       </div>
       <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>账户与存档保存在这台设备上，换设备不互通</p>
     </div>
@@ -515,7 +542,15 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.7</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <div class="changelog-meta"><b>v1.9</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <p>优化体验。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.8</b><time datetime="2026-12-28">2026-12-28</time></div>
+            <p>优化体验。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.7</b><time datetime="2026-12-28">2026-12-28</time></div>
             <p>用户名不用联网查重：不开 VPN 也能直接起名进游戏；网络不通时先本地锁定，联网后自动同步到排行榜。</p>
           </article>
           <article class="changelog-item">
@@ -569,6 +604,28 @@
         <input id="nameInput" type="text" maxlength="12" placeholder="输入用户名" autocomplete="off" aria-label="用户名">
         <div class="name-status" id="nameStatus" role="status"></div>
         <button class="big-btn" id="nameConfirmBtn" type="button">确认并锁定</button>
+        <button class="svip-link svip-entry" type="button" aria-haspopup="dialog">👑 解锁SVIP</button>
+      </div>
+    </div>
+
+    <div class="overlay svip-overlay" id="svipOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="svipTitle">
+      <div class="name-card svip-card">
+        <h2 id="svipTitle">👑 SVIP</h2>
+        <div class="svip-box" id="svipLockedBox">
+          <p>输入兑换码，解锁 SVIP。</p>
+          <input id="svipInput" type="text" placeholder="输入兑换码" autocomplete="off" autocapitalize="off" aria-label="兑换码">
+          <div class="name-status" id="svipStatus" role="status"></div>
+          <button class="big-btn" id="svipUnlockBtn" type="button">解锁SVIP</button>
+        </div>
+        <div class="svip-box" id="svipUnlockedBox" hidden>
+          <p>SVIP 已解锁。开启后红线失效，可生成黄金星果王、一键清屏、+10000 分、任选掉落等级；成绩不上报、不写存档。</p>
+          <button class="svip-switch" id="svipSwitch" type="button" role="switch" aria-checked="false" aria-label="SVIP 开关">
+            <span>SVIP</span>
+            <span class="svip-switch-track" aria-hidden="true"><span class="svip-switch-thumb"></span></span>
+            <span id="svipSwitchText">关</span>
+          </button>
+        </div>
+        <button class="changelog-btn" id="svipCloseBtn" type="button" style="align-self:center">关闭</button>
       </div>
     </div>
 
@@ -589,6 +646,7 @@
       <h1>暂停中</h1>
       <p>星果们先歇一会儿。</p>
       <button class="big-btn" id="resumeBtn" type="button">继续游戏</button>
+      <button class="changelog-btn svip-entry" type="button" aria-haspopup="dialog">👑 解锁SVIP</button>
     </div>
   </div></div>
 
@@ -599,13 +657,14 @@
     <button type="button" id="sfxBtn" aria-pressed="true">音效：开</button>
   </div>
 
-  <div class="owner-bar" id="ownerBar" hidden>
-    <span class="owner-tag">👑主人模式</span>
-    <button type="button" id="ownerKingBtn">生成黄金星果王</button>
-    <button type="button" id="ownerClearBtn">一键清屏</button>
-    <button type="button" id="ownerScoreBtn">+10000 分</button>
-    <label for="ownerTierSelect">掉落等级</label>
-    <select id="ownerTierSelect" aria-label="选择下一个掉落的水果等级"></select>
+  <div class="svip-bar" id="svipBar" hidden>
+    <span class="svip-tag">👑SVIP</span>
+    <button type="button" id="svipKingBtn">生成黄金星果王</button>
+    <button type="button" id="svipClearBtn">一键清屏</button>
+    <button type="button" id="svipScoreBtn">+10000 分</button>
+    <label for="svipTierSelect">掉落等级</label>
+    <select id="svipTierSelect" aria-label="选择下一个掉落的水果等级"></select>
+    <button type="button" id="svipOffBtn">关闭SVIP</button>
   </div>
 
   <section class="evolution" aria-label="星果进化图鉴">
@@ -659,7 +718,9 @@ function randomTier() {
 var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
 var state = "ready";           /* ready | playing | paused | over */
-var OWNER_MODE = false;        /* 仅秘密网址参数校验通过后开启，普通打开完全正常 */
+var SVIP_ON = false;        /* SVIP 开关：兑换码解锁后可开可关，状态存本地 */
+var SVIP_UNLOCKED = false;  /* 是否已用兑换码解锁过 */
+var SVIP_TAINTED = false;   /* 本局用过 SVIP：关掉后本局成绩仍不上报、不写存档 */
 var fruits = [], particles = [], floaters = [];
 var score = 0, best = 0, merges = 0, maxTierReached = 0;
 var combo = 0, lastMergeAt = -9999;
@@ -724,13 +785,13 @@ function loadBest() {
   } catch (e) { return 0; }
 }
 function persistBest() {
-  if (OWNER_MODE) return; /* 主人模式分数不写入正常最高分存档 */
+  if (svipProtected()) return; /* SVIP 分数不写入正常最高分存档 */
   try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* 存不了就只记本局 */ }
 }
 best = loadBest();
 
 function saveProgress() {
-  if (OWNER_MODE) return; /* 主人模式不写进行中存档，避免污染正常进度 */
+  if (svipProtected()) return; /* SVIP 不写进行中存档，避免污染正常进度 */
   if (state !== "playing" && state !== "paused") return;
   if (!fruits.length && score <= 0) return;
   try {
@@ -752,7 +813,7 @@ function saveProgress() {
   } catch (e) { /* 忽略：不影响游玩 */ }
 }
 function clearSaveProgress() {
-  if (OWNER_MODE) return; /* 主人开新局不清掉正常存档 */
+  if (svipProtected()) return; /* SVIP 开新局不清掉正常存档 */
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 忽略 */ }
 }
 function loadSaveData() {
@@ -813,6 +874,7 @@ function refreshStartOverlay() {
   el.startBtn.classList.toggle("secondary", !!save);
 }
 function continueGame() {
+  SVIP_TAINTED = SVIP_ON;
   var save = loadSaveData();
   if (!save) { refreshStartOverlay(); return; }
   ensureAudio();
@@ -852,7 +914,7 @@ function continueGame() {
    全程不挡玩家进游戏。
    游戏结束自动上报 POST /api/score {game, name, score, extra, player_id}，
    服务器按 player_id 只保留最佳成绩。连不上不卡游戏：成绩存本地待补报。
-   主人模式不弹窗、不上报。 */
+   SVIP不弹窗、不上报。 */
 const LB_API = 'https://wstudio-lb.wxl050614.workers.dev';
 var ACCOUNT_KEY = "wstudio_player";
 var LB_NAME_KEY = "wstudio-lb-name-v1"; /* 旧版昵称键：迁移用，并保持同步 */
@@ -962,7 +1024,7 @@ function setNameStatus(text, kind) {
   lbEls.nameStatus.className = "name-status" + (kind ? " " + kind : "");
 }
 function openNameModal(statusText) {
-  if (playerAccount.locked || OWNER_MODE) return;
+  if (playerAccount.locked || SVIP_ON) return;
   lbEls.nameInput.value = playerAccount.name || "";
   setNameStatus(statusText || "选好后点「确认并锁定」，不用联网就能直接玩。", statusText ? "bad" : "");
   lbEls.nameOverlay.hidden = false;
@@ -1005,7 +1067,7 @@ function syncRegister(name) {
   });
 }
 function retryPendingRegister() {
-  if (OWNER_MODE || !playerAccount.locked || !playerAccount.pendingSync) return;
+  if (SVIP_ON || !playerAccount.locked || !playerAccount.pendingSync) return;
   syncRegister(playerAccount.name);
 }
 function confirmName() {
@@ -1040,7 +1102,7 @@ renderPlayerAccount();
    本地还没锁定的立刻弹窗起名，同时后台查服务器是否已有名字
    （大厅注册过就直接锁定关弹窗）。连不上就当没这回事。 */
 function syncMyName() {
-  if (OWNER_MODE) return;
+  if (SVIP_ON) return;
   lbFetchRaw("/api/my-name?player_id=" + encodeURIComponent(playerAccount.id), null, 3500)
     .then(function (r) {
       var name = r.data && cleanPlayerName(r.data.name);
@@ -1053,7 +1115,7 @@ function syncMyName() {
     }).catch(function () { /* 网络不通：本地状态照常玩 */ });
 }
 function initAccountGate() {
-  if (OWNER_MODE) return; /* 主人模式不弹窗 */
+  if (SVIP_ON) return; /* SVIP不弹窗 */
   if (playerAccount.locked && playerAccount.pendingSync) retryPendingRegister();
   else syncMyName();
   if (!playerAccount.locked) openNameModal(); /* 立刻起名，不等网络 */
@@ -1120,7 +1182,7 @@ function lbQueuePending(entry) {
 }
 /* 打开页面时把待补报的成绩逐条重试，成功的移除，失败的留着下次再试 */
 function lbFlushPending() {
-  if (OWNER_MODE || !playerAccount.locked) return; /* 没锁定用户名先不报，创建后自动补报 */
+  if (SVIP_ON || !playerAccount.locked) return; /* 没锁定用户名先不报，创建后自动补报 */
   syncPendingName();
   var arr = lbLoadPending();
   if (!arr.length) return;
@@ -1136,11 +1198,11 @@ function lbFlushPending() {
 function lbSavedName() {
   try { return (localStorage.getItem(LB_NAME_KEY) || "").slice(0, 12); } catch (e) { return ""; }
 }
-/* 结算即自动上报：分数>0 且非主人模式，用锁定用户名直接报；
+/* 结算即自动上报：分数>0 且非SVIP，用锁定用户名直接报；
    还没创建用户名就先存本地，创建锁定后自动补报。 */
 function lbSetupSubmit() {
   lbSnapshot = { score: score, extra: "最高合成 Lv." + (maxTierReached + 1), submitted: false };
-  var show = score > 0 && !OWNER_MODE;
+  var show = score > 0 && !svipProtected();
   lbEls.lbSubmitBox.hidden = !show;
   if (!show) return;
   renderPlayerAccount();
@@ -1157,7 +1219,7 @@ function lbSetupSubmit() {
   lbDoSubmit();
 }
 function lbDoSubmit() {
-  if (!lbSnapshot || lbSnapshot.submitted || OWNER_MODE) return;
+  if (!lbSnapshot || lbSnapshot.submitted || svipProtected()) return;
   lbSnapshot.submitted = true; /* 一局只自动报一次 */
   var entry = {
     game: "star",
@@ -1472,6 +1534,7 @@ function resetGame() {
   updateHud();
 }
 function startGame() {
+  SVIP_TAINTED = SVIP_ON; /* 新局：SVIP 开着则本局成绩不上报 */
   ensureAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   clearSaveProgress(); /* 开新局：清掉进行中存档，最高分保留 */
@@ -1489,13 +1552,13 @@ function startGame() {
 function gameOver() {
   state = "over";
   clearSaveProgress(); /* 本局结束：清进行中存档 */
-  if (!OWNER_MODE && score > best) best = score;
+  if (!svipProtected() && score > best) best = score;
   persistBest();
   el.finalScore.textContent = score;
   el.overDetail.innerHTML = "合成 " + merges + " 次 · 最大星果「" + TIERS[maxTierReached].name + "」" +
     (score >= best && score > 0 ? "<br><b>新纪录！</b>" : "<br>最高分 " + best);
   el.overOverlay.hidden = false;
-  lbSetupSubmit(); /* 全网排行榜上报区（主人模式/0 分不显示） */
+  lbSetupSubmit(); /* 全网排行榜上报区（SVIP/0 分不显示） */
   updateHud();
   sfx("over");
 }
@@ -1553,7 +1616,7 @@ function tryMerge(now) {
         if (nt === MAX_TIER) { sfx("king"); shake = Math.min(8, shake + 5); }
         else sfx("merge", nt, combo);
       }
-      if (!OWNER_MODE && score > best) { best = score; persistBest(); }
+      if (!svipProtected() && score > best) { best = score; persistBest(); }
       updateHud();
       fruits = fruits.filter(function (f) { return !f.dead; });
       saveProgress();
@@ -1639,7 +1702,7 @@ function stepPhysics(dt, now) {
   for (i = 0; i < fruits.length; i++) {
     var d = fruits[i];
     var speed = Math.sqrt(d.vx * d.vx + d.vy * d.vy);
-    if (!OWNER_MODE && d.age > 1.4 && d.y - d.r < DANGER_Y && speed < 320) { /* 主人模式红线失效，不会输 */
+    if (!SVIP_ON && d.age > 1.4 && d.y - d.r < DANGER_Y && speed < 320) { /* SVIP红线失效，不会输 */
       d.overTime += dt;
       flashRed = Math.max(flashRed, Math.min(1, d.overTime / 1.6));
       if (d.overTime > 1.8) { gameOver(); return; }
@@ -1922,6 +1985,7 @@ document.addEventListener("keydown", function (e) {
   var tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return; /* 填用户名时不触发游戏按键 */
   if (!lbEls.nameOverlay.hidden) return; /* 创建用户名弹窗开着时不能绕过开局 */
+  if (!document.getElementById("svipOverlay").hidden) return; /* SVIP 弹窗开着时同理 */
   if (e.key === " " || e.key === "ArrowDown") {
     e.preventDefault();
     if (state === "ready") { if (loadSaveData()) continueGame(); else startGame(); }
@@ -2021,18 +2085,102 @@ setInterval(saveProgress, 1000);
   window.addEventListener("resize", draw);
 })();
 
-/* ---------------- 主人模式（秘密网址参数） ----------------
-   代码里只有目标哈希，没有明文密钥；参数不对或没参数时什么都不显示。 */
-var OWNER_HASH = "259f118d51e70940845a7883d6b4e5c4214a4b748f2c2ac6d064b22d8468be67";
-function ownerEnsurePlaying() {
+/* ---------------- SVIP（兑换码解锁，可开可关） ----------------
+   开始界面小入口「解锁SVIP」：输入兑换码校验通过后解锁，
+   代码里只有目标哈希，没有明文兑换码。解锁与开关状态存
+   localStorage（wstudio_svip），下次打开保持。SVIP 开启时：
+   红线失效、工具条可用、成绩不上报、不写存档、不弹起名弹窗；
+   关掉恢复普通玩家。本局中途开启过 SVIP 的，本局成绩仍不上报。 */
+var SVIP_HASH = "43b36ca3a94dfe755638c7bb992eb3e625b68ce6cb337a7997ff2fc844760a59";
+var SVIP_KEY = "wstudio_svip";
+function svipProtected() { return SVIP_ON || SVIP_TAINTED; }
+function svipEnsurePlaying() {
   ensureAudio();
   if (state === "ready" || state === "over") startGame();
   else if (state === "paused") togglePause();
 }
-function initOwnerMode() {
-  OWNER_MODE = true;
-  var bar = document.getElementById("ownerBar");
-  var select = document.getElementById("ownerTierSelect");
+function saveSvipState() {
+  try {
+    localStorage.setItem(SVIP_KEY, JSON.stringify({ unlocked: SVIP_UNLOCKED, on: SVIP_ON }));
+  } catch (e) { /* 存不了就只在本页有效 */ }
+}
+function loadSvipState() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(SVIP_KEY) || "null");
+    if (saved && saved.unlocked === true) {
+      SVIP_UNLOCKED = true;
+      SVIP_ON = saved.on === true;
+    }
+  } catch (e) { /* 状态损坏就按未解锁 */ }
+  SVIP_TAINTED = SVIP_ON;
+}
+function renderSvip() {
+  document.getElementById("svipBar").hidden = !SVIP_ON;
+  document.getElementById("svipLockedBox").hidden = SVIP_UNLOCKED;
+  document.getElementById("svipUnlockedBox").hidden = !SVIP_UNLOCKED;
+  var sw = document.getElementById("svipSwitch");
+  sw.setAttribute("aria-checked", String(SVIP_ON));
+  document.getElementById("svipSwitchText").textContent = SVIP_ON ? "开" : "关";
+  var label = !SVIP_UNLOCKED ? "👑 解锁SVIP" : (SVIP_ON ? "👑 SVIP·开" : "👑 SVIP·关");
+  Array.prototype.forEach.call(document.querySelectorAll(".svip-entry"), function (btn) {
+    btn.textContent = label;
+  });
+  if (SVIP_ON) lbEls.nameOverlay.hidden = true; /* SVIP 开启时不用起名 */
+  layoutStage();
+}
+function setSvip(on) {
+  SVIP_ON = !!on && SVIP_UNLOCKED;
+  if (SVIP_ON && (state === "playing" || state === "paused")) SVIP_TAINTED = true;
+  saveSvipState();
+  renderSvip();
+  if (!SVIP_ON) setTimeout(lbFlushPending, 300); /* 关掉后待补报成绩照常补报 */
+}
+function openSvip() {
+  ensureAudio();
+  document.getElementById("svipStatus").textContent = "";
+  document.getElementById("svipOverlay").hidden = false;
+  renderSvip();
+  if (!SVIP_UNLOCKED) {
+    setTimeout(function () { document.getElementById("svipInput").focus(); }, 60);
+  }
+}
+function closeSvip() {
+  document.getElementById("svipOverlay").hidden = true;
+  /* 关掉 SVIP 且还没创建用户名、还在开始界面：补上起名弹窗 */
+  if (!SVIP_ON && !playerAccount.locked && state === "ready") openNameModal();
+}
+function tryUnlockSvip() {
+  var input = document.getElementById("svipInput");
+  var status = document.getElementById("svipStatus");
+  var code = input.value.trim();
+  if (!code) { status.textContent = "请输入兑换码。"; status.className = "name-status bad"; return; }
+  if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+    status.textContent = "当前浏览器不支持校验，换个浏览器试试。";
+    status.className = "name-status bad";
+    return;
+  }
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)).then(function (buf) {
+    var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return ("0" + b.toString(16)).slice(-2);
+    }).join("");
+    if (hex === SVIP_HASH) {
+      SVIP_UNLOCKED = true;
+      input.value = "";
+      setSvip(true); /* 解锁即开启，开关可随时关 */
+      sfx("king");
+    } else {
+      status.textContent = "❌ 兑换码不正确。";
+      status.className = "name-status bad";
+      input.select();
+    }
+  }).catch(function () {
+    status.textContent = "校验失败，再试一次。";
+    status.className = "name-status bad";
+  });
+}
+function initSvip() {
+  loadSvipState();
+  var select = document.getElementById("svipTierSelect");
   TIERS.forEach(function (t, i) {
     var opt = document.createElement("option");
     opt.value = String(i);
@@ -2040,10 +2188,31 @@ function initOwnerMode() {
     select.appendChild(opt);
   });
   select.value = String(currentTier);
-  bar.hidden = false;
-  layoutStage();
-  document.getElementById("ownerKingBtn").addEventListener("click", function () {
-    ownerEnsurePlaying();
+  Array.prototype.forEach.call(document.querySelectorAll(".svip-entry"), function (btn) {
+    btn.addEventListener("click", openSvip);
+  });
+  document.getElementById("svipCloseBtn").addEventListener("click", closeSvip);
+  document.getElementById("svipOverlay").addEventListener("click", function (e) {
+    if (e.target === this) closeSvip();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !document.getElementById("svipOverlay").hidden) closeSvip();
+  });
+  document.getElementById("svipUnlockBtn").addEventListener("click", tryUnlockSvip);
+  document.getElementById("svipInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); tryUnlockSvip(); }
+    e.stopPropagation(); /* 输入兑换码时空格/方向键不触发游戏操作 */
+  });
+  document.getElementById("svipSwitch").addEventListener("click", function () {
+    setSvip(!SVIP_ON);
+    sfx("click");
+  });
+  document.getElementById("svipOffBtn").addEventListener("click", function () {
+    setSvip(false);
+    sfx("click");
+  });
+  document.getElementById("svipKingBtn").addEventListener("click", function () {
+    svipEnsurePlaying();
     var king = makeFruit(W / 2, Math.max(DROP_Y + TIERS[MAX_TIER].r, 210), MAX_TIER, 0, 30);
     king.scale = 1;
     fruits.push(king);
@@ -2054,16 +2223,16 @@ function initOwnerMode() {
     updateHud();
     sfx("king");
   });
-  document.getElementById("ownerClearBtn").addEventListener("click", function () {
-    ownerEnsurePlaying();
+  document.getElementById("svipClearBtn").addEventListener("click", function () {
+    svipEnsurePlaying();
     fruits.forEach(function (f) { burst(f.x, f.y, f.tier, 6); });
     fruits = [];
     addFloater(W / 2, H / 2, "已清屏", true);
     updateHud();
     sfx("click");
   });
-  document.getElementById("ownerScoreBtn").addEventListener("click", function () {
-    ownerEnsurePlaying();
+  document.getElementById("svipScoreBtn").addEventListener("click", function () {
+    svipEnsurePlaying();
     score += 10000;
     addFloater(W / 2, H / 2 - 40, "+10000", true);
     updateHud(); /* 不更新 best、不写存档 */
@@ -2078,24 +2247,14 @@ function initOwnerMode() {
     updateHud();
     sfx("click");
   });
+  renderSvip();
 }
-(function checkOwnerParam() {
-  try {
-    var key = new URLSearchParams(window.location.search).get("owner");
-    if (!key || !window.crypto || !crypto.subtle || !window.TextEncoder) return;
-    crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function (buf) {
-      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
-        return ("0" + b.toString(16)).slice(-2);
-      }).join("");
-      if (hex === OWNER_HASH) initOwnerMode();
-    }).catch(function () { /* 校验失败就按普通模式玩 */ });
-  } catch (e) { /* 普通模式 */ }
-})();
+initSvip();
 
 updateHud();
 refreshStartOverlay(); /* 打开界面：显示最高分与上局存档入口 */
-setTimeout(lbFlushPending, 1500); /* 待补报成绩自动重试（等主人模式校验先完成） */
-setTimeout(initAccountGate, 700); /* 后台同步/重试注册；没锁定的立刻弹创建弹窗，不等网络（等主人模式校验先完成） */
+setTimeout(lbFlushPending, 1500); /* 待补报成绩自动重试（SVIP 开启时不报） */
+setTimeout(initAccountGate, 700); /* 后台同步/重试注册；没锁定的立刻弹创建弹窗，不等网络（SVIP 开启时不弹） */
 </script>
 </body>
 </html>

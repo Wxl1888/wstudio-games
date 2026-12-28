@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>数独闯关 · W工作室</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(165deg, #1d2a52 0%, #24356b 46%, #173a4d 100%);
+    color: #f2f4ff; user-select: none; -webkit-user-select: none;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button { font-family: inherit; cursor: pointer; border: none; min-height: 36px; }
+  button:active { transform: translateY(1px) scale(.985); }
+  .screen { height: 100dvh; max-width: 540px; margin: 0 auto; display: flex; flex-direction: column;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 10px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- W 工作室金色徽章 ---------- */
+  .badge { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px;
+    background: linear-gradient(100deg, #8a6414, #d9a92c 45%, #f3d67a 70%, #b8860b);
+    box-shadow: 0 3px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.55); color: #3a2a05; }
+  .seal { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px;
+    background: #b3231b; color: #fff; font-family: Georgia, serif; font-weight: 900; font-size: 20px;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); transform: rotate(-4deg); }
+  .badge-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .badge-text b { font-size: 15px; letter-spacing: .14em; white-space: nowrap; }
+  .badge-text span { font-size: 10.5px; font-weight: 600; opacity: .9; }
+
+  /* ---------- 开始界面 ---------- */
+  #startScreen { gap: 10px; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
+  #startScreen::-webkit-scrollbar { display: none; }
+  .title-wrap { text-align: center; padding-top: 2px; }
+  .title-wrap h1 { margin: 0; font-size: clamp(34px, 10vw, 46px); letter-spacing: .18em; font-weight: 900;
+    background: linear-gradient(180deg, #fff6d8, #f3c94e); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.4)); }
+  .title-wrap p { margin: 3px 0 0; font-size: 13px; color: #c6d2ff; letter-spacing: .08em; }
+  .account-chip { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    padding: 7px 12px; border-radius: 14px; background: rgba(255,255,255,.1); color: #eef1ff;
+    border: 1px solid rgba(255,255,255,.22); }
+  .account-chip .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .account-chip b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .account-chip small { font-size: 11px; color: #b9c6f5; }
+  .account-chip .lock { font-size: 13px; font-weight: 700; color: #ffd95e; }
+  .stats-row { display: flex; gap: 8px; }
+  .stat { flex: 1; text-align: center; padding: 6px 2px; border-radius: 12px; background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.14); }
+  .stat b { display: block; font-size: 17px; color: #ffd95e; }
+  .stat span { font-size: 11px; color: #b9c6f5; }
+  .big-btn { width: 100%; padding: 13px; border-radius: 16px; font-size: 19px; font-weight: 900; letter-spacing: .12em;
+    color: #4a3200; background: linear-gradient(180deg, #ffe082, #f0b93c); box-shadow: 0 5px 0 #a97a12, 0 10px 20px rgba(0,0,0,.35); }
+  .big-btn:active { box-shadow: 0 2px 0 #a97a12; }
+  .section-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; color: #dbe4ff; }
+  .section-label small { font-weight: 500; color: #9fb0e8; font-size: 11px; }
+  .level-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .level-btn { position: relative; padding: 5px 0 4px; border-radius: 12px; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 16px; font-weight: 800; line-height: 1.15; }
+  .level-btn small { display: block; font-size: 9px; letter-spacing: 1px; color: #ffd95e; height: 11px; }
+  .level-btn.locked { opacity: .38; }
+  .level-btn.current { background: linear-gradient(180deg, #4d7cff, #2f56d8); border-color: #9db8ff; }
+  .menu-row { display: flex; gap: 8px; }
+  .menu-btn { flex: 1; padding: 10px 2px; border-radius: 14px; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2); color: #eef1ff; font-size: 14px; font-weight: 700; }
+  .declaration { margin-top: auto; font-size: 10.5px; line-height: 1.55; color: #93a5dd; text-align: center; }
+
+  /* ---------- 游戏界面 ---------- */
+  #gameScreen { gap: 8px; --board: min(94vw, 460px, calc(100dvh - 318px)); }
+  body.svip #gameScreen { --board: min(94vw, 460px, calc(100dvh - 366px)); }
+  .hud { display: flex; align-items: center; gap: 8px; }
+  .hud .back { flex: none; width: 40px; height: 40px; border-radius: 12px; font-size: 18px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; }
+  .hud .info { flex: 1; min-width: 0; }
+  .hud .info b { font-size: 16px; }
+  .hud .info small { display: block; font-size: 11px; color: #b9c6f5; }
+  .hud .pill { flex: none; text-align: center; padding: 4px 10px; border-radius: 12px;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); }
+  .hud .pill b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .hud .pill small { display: block; font-size: 10px; color: #b9c6f5; }
+  .mistakes { color: #ff8a80; letter-spacing: 2px; }
+  .board-wrap { display: grid; place-items: center; }
+  .board { width: var(--board); height: var(--board); display: grid; grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(9, 1fr); background: #f7f9ff; border: 3px solid #101a3d; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 14px 34px rgba(0,0,0,.45); position: relative; }
+  .cell { position: relative; display: grid; place-items: center; background: #f7f9ff; color: #1c2b5e;
+    font-size: calc(var(--board) / 15.5); font-weight: 600; padding: 0; min-height: 0; border-radius: 0;
+    border-right: 1px solid #c9d3f2; border-bottom: 1px solid #c9d3f2; }
+  .cell:nth-child(3n) { border-right: 2px solid #5a6cae; }
+  .cell:nth-child(9n) { border-right: none; }
+  .cell.row-end { border-bottom: 2px solid #5a6cae; }
+  .cell.last-row { border-bottom: none; }
+  .cell.given { color: #101a3d; font-weight: 900; }
+  .cell.hinted { color: #b8860b; font-weight: 800; }
+  .cell.peer { background: #e3eaff; }
+  .cell.same { background: #bcd0ff; }
+  .cell.selected { background: #ffd95e; box-shadow: inset 0 0 0 2px #d9a92c; }
+  .cell.wrong { background: #ffc9c4; color: #c62828; animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+  .notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr); font-size: calc(var(--board) / 34); color: #5a6cae; font-weight: 700; }
+  .notes span { display: grid; place-items: center; }
+  .pause-veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; text-align: center;
+    background: rgba(16,26,61,.88); color: #fff; font-size: 20px; font-weight: 800; letter-spacing: .1em; }
+  .tools { display: flex; gap: 7px; }
+  .tool { flex: 1; padding: 6px 0 5px; border-radius: 13px; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2); color: #eef1ff; font-size: 12px; font-weight: 700; line-height: 1.25; }
+  .tool .ico { display: block; font-size: 18px; }
+  .tool.on { background: linear-gradient(180deg, #4d7cff, #2f56d8); border-color: #9db8ff; color: #fff; }
+  .tool:disabled { opacity: .4; }
+  .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+  .pad button { padding: 5px 0 4px; border-radius: 13px; background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22); color: #fff; font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .pad button small { display: block; font-size: 10px; font-weight: 600; color: #b9c6f5; }
+  .pad button.done { opacity: .32; }
+  .svip-bar { display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 13px;
+    background: rgba(184,134,11,.28); border: 1px solid #d9a92c; }
+  .svip-tag { font-size: 13px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
+  .svip-bar button, .svip-bar select { min-height: 36px; padding: 5px 9px; border-radius: 10px; font-size: 13px;
+    font-weight: 700; background: #fff3cf; color: #5a4200; border: none; }
+  .svip-bar select { max-width: 118px; }
+  .game-foot { text-align: center; font-size: 10px; color: #7e90c9; }
+  .svip-entry { align-self: center; padding: 6px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    color: #ffe9a8; background: rgba(184,134,11,.22); border: 1px solid rgba(217,169,44,.65); }
+  .svip-entry.inline { padding: 2px 10px; font-size: 11px; min-height: 28px; vertical-align: middle; }
+
+  /* ---------- 弹窗 ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px;
+    background: rgba(8,13,34,.72); backdrop-filter: blur(3px); }
+  .panel { width: 100%; max-width: 420px; max-height: calc(100dvh - 60px); overflow-y: auto; touch-action: pan-y;
+    background: linear-gradient(180deg, #2b3c78, #1e2c5c); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 20px; padding: 20px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.5); text-align: center; }
+  .panel h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: .06em; }
+  .panel p { margin: 6px 0; font-size: 14px; line-height: 1.65; color: #d3dcff; text-align: left; }
+  .panel .center { text-align: center; }
+  .stars-big { font-size: 42px; letter-spacing: 8px; color: #ffd95e; text-shadow: 0 3px 10px rgba(0,0,0,.4); }
+  .stars-big .off { color: rgba(255,255,255,.25); }
+  .result-grid { display: flex; gap: 8px; margin: 12px 0; }
+  .panel .row-btns { display: flex; gap: 9px; margin-top: 14px; }
+  .panel .row-btns button { flex: 1; padding: 12px 4px; border-radius: 14px; font-size: 15px; font-weight: 800; }
+  .btn-main { color: #4a3200; background: linear-gradient(180deg, #ffe082, #f0b93c); box-shadow: 0 4px 0 #a97a12; }
+  .btn-sub { color: #eef1ff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25) !important; }
+  .panel input[type="text"] { width: 100%; padding: 12px; margin: 10px 0 4px; border-radius: 13px; font-size: 17px;
+    border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.95); color: #16224d; text-align: center; outline: none; }
+  .name-status { min-height: 20px; font-size: 13px; }
+  .name-status.ok { color: #8be89b; } .name-status.bad { color: #ff9d94; }
+  .rank-list { text-align: left; margin-top: 10px; }
+  .rank-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; }
+  .rank-row:nth-child(odd) { background: rgba(255,255,255,.07); }
+  .rank-row.mine { background: rgba(255,217,94,.2); border: 1px solid rgba(255,217,94,.6); }
+  .rank-no { width: 30px; text-align: center; font-weight: 900; font-size: 16px; }
+  .rank-main { flex: 1; min-width: 0; }
+  .rank-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-me { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #ffd95e; color: #4a3200; font-size: 11px; font-weight: 900; }
+  .rank-extra { font-size: 11px; color: #a9baf0; }
+  .rank-score { font-weight: 900; color: #ffd95e; font-variant-numeric: tabular-nums; }
+  .rank-msg { text-align: center; padding: 18px 6px; color: #c6d2ff; line-height: 1.7; }
+  .lb-status { font-size: 13px; color: #ffe9a8; min-height: 18px; }
+  .log-item { text-align: left; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .log-item b { color: #ffd95e; }
+  .log-item p { margin: 3px 0 0; font-size: 13px; }
+  @media (max-height: 700px) {
+    .title-wrap h1 { font-size: 32px; }
+    .level-btn { padding: 3px 0 2px; font-size: 14px; }
+    .big-btn { padding: 10px; font-size: 17px; }
+    #gameScreen { --board: min(94vw, 460px, calc(100dvh - 300px)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 开始界面 ============ -->
+<main class="screen" id="startScreen">
+  <div class="badge" role="note">
+    <div class="seal" aria-hidden="true">W</div>
+    <div class="badge-text">
+      <b>W 工作室</b>
+      <span>W 工作室出品 · 本小游戏最终解释权与归属权归 W 工作室所有</span>
+    </div>
+  </div>
+
+  <div class="title-wrap">
+    <h1>数独闯关</h1>
+    <p>30 关难度递进 · 每行每列每宫填入 1–9 不重复</p>
+  </div>
+
+  <button class="account-chip" id="accountChip" type="button" aria-label="玩家用户名">
+    <span class="who"><b id="accountName">👤 未创建用户名</b><small id="accountMeta">点按创建，选定后锁定</small></span>
+    <span class="lock" id="accountLock">创建</span>
+  </button>
+
+  <div class="stats-row">
+    <div class="stat"><b id="statCleared">0/30</b><span>已通关</span></div>
+    <div class="stat"><b id="statStars">0</b><span>总星星 ⭐</span></div>
+    <div class="stat"><b id="statScore">0</b><span>总分</span></div>
+  </div>
+
+  <button class="big-btn" id="continueBtn" type="button">▶ 开始闯关</button>
+
+  <div class="section-label"><span>选择关卡</span><small>入门 → 大师，通关解锁下一关</small></div>
+  <div class="level-grid" id="levelGrid"></div>
+
+  <div class="menu-row">
+    <button class="menu-btn" id="rankBtn" type="button">🏆 排行榜</button>
+    <button class="menu-btn" id="howBtn" type="button">📖 玩法</button>
+    <button class="menu-btn" id="soundBtn" type="button">🔊 音效开</button>
+    <button class="menu-btn" id="logBtn" type="button">📜 更新日志</button>
+  </div>
+
+  <button class="svip-entry" id="svipEntryStart" type="button">🔑 解锁SVIP</button>
+
+  <p class="declaration"><b>游戏声明：</b>W 工作室出品，全部内容（玩法、文字、美术、音乐）的最终解释权与归属权归 W 工作室所有，未经许可不得复制、修改、商用或二次发布。© 2026 W 工作室</p>
+</main>
+
+<!-- ============ 游戏界面 ============ -->
+<main class="screen" id="gameScreen" hidden>
+  <div class="hud">
+    <button class="back" id="backBtn" type="button" aria-label="返回">‹</button>
+    <div class="info"><b id="hudLevel">第 1 关</b><small id="hudDiff">入门</small></div>
+    <div class="pill"><b class="mistakes" id="hudMistakes">✕✕✕</b><small>错误 <span id="mistakeNum">0/3</span></small></div>
+    <div class="pill"><b id="hudTime">00:00</b><small>用时</small></div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="数独棋盘">
+      <div class="pause-veil" id="pauseVeil" hidden>⏸ 已暂停<br><small style="font-size:13px;font-weight:500">点「继续」接着想</small></div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="undoBtn" type="button"><span class="ico">↩️</span>撤销</button>
+    <button class="tool" id="eraseBtn" type="button"><span class="ico">🧽</span>擦除</button>
+    <button class="tool" id="noteBtn" type="button"><span class="ico">✏️</span>笔记</button>
+    <button class="tool" id="hintBtn" type="button"><span class="ico">💡</span>提示 <span id="hintNum">3</span></button>
+    <button class="tool" id="pauseBtn" type="button"><span class="ico">⏸️</span><span id="pauseLabel">暂停</span></button>
+    <button class="tool" id="restartBtn" type="button"><span class="ico">🔄</span>重开</button>
+  </div>
+
+  <div class="pad" id="pad"></div>
+
+  <div class="svip-bar" id="svipBar" hidden>
+    <span class="svip-tag">👑SVIP</span>
+    <select id="svipLevelSelect" aria-label="跳到关卡"></select>
+    <button type="button" id="svipJumpBtn">跳关</button>
+    <button type="button" id="svipWinBtn">一键通关</button>
+  </div>
+
+  <div class="game-foot">W 工作室出品 · 数独闯关 v1.1 · <button class="svip-entry inline" id="svipEntryGame" type="button">🔑 解锁SVIP</button></div>
+</main>
+
+<!-- ============ 弹窗 ============ -->
+<div class="overlay" id="nameOverlay" hidden>
+  <div class="panel" role="dialog" aria-labelledby="nameTitle">
+    <h2 id="nameTitle">👤 创建用户名</h2>
+    <p>第一次进入，先选好你的用户名（最多 12 字）。<b>选定后锁定</b>，不用联网查重就能直接玩；网络不通时先本地锁定，联网后自动同步。若同步时发现已被占用，会提醒你换一个。以后改名需要到游戏大厅提交申请。</p>
+    <input id="nameInput" type="text" maxlength="12" placeholder="输入用户名" autocomplete="off" aria-label="用户名">
+    <p class="name-status center" id="nameStatus"></p>
+    <div class="row-btns"><button class="btn-main" id="nameConfirmBtn" type="button">确认并锁定</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" hidden>
+  <div class="panel" role="dialog" aria-labelledby="resultTitle">
+    <h2 id="resultTitle">🎉 过关啦！</h2>
+    <div class="stars-big" id="resultStars">★★★</div>
+    <div class="result-grid">
+      <div class="stat"><b id="resTime">00:00</b><span>用时</span></div>
+      <div class="stat"><b id="resMistakes">0</b><span>错误</span></div>
+      <div class="stat"><b id="resScore">0</b><span>本关得分</span></div>
+    </div>
+    <p class="lb-status center" id="lbStatus"></p>
+    <div class="row-btns">
+      <button class="btn-sub" id="resHomeBtn" type="button">回主页</button>
+      <button class="btn-sub" id="resReplayBtn" type="button">再玩一次</button>
+      <button class="btn-main" id="resNextBtn" type="button">下一关 ›</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="failOverlay" hidden>
+  <div class="panel" role="dialog">
+    <h2>💥 错误 3 次</h2>
+    <p class="center">这一关挑战失败，别灰心，换个思路再来！<br>小技巧：先找只差一个数字的行、列或宫。</p>
+    <div class="row-btns">
+      <button class="btn-sub" id="failHomeBtn" type="button">回主页</button>
+      <button class="btn-main" id="failRetryBtn" type="button">重新挑战</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="rankOverlay" hidden>
+  <div class="panel" role="dialog" aria-labelledby="rankTitle">
+    <h2 id="rankTitle">🏆 全网排行榜</h2>
+    <p class="center" id="lbAccount">👤 未创建用户名</p>
+    <div class="rank-list" id="rankList"></div>
+    <div class="row-btns"><button class="btn-main" id="rankCloseBtn" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="howOverlay" hidden>
+  <div class="panel" role="dialog">
+    <h2>📖 玩法说明</h2>
+    <p>🎯 <b>目标：</b>把 1–9 填进空格，使每一行、每一列、每个 3×3 宫里 1–9 各出现一次。</p>
+    <p>👆 <b>操作：</b>先点一个空格，再点下方数字填入。点已有数字会高亮相同数字。</p>
+    <p>✏️ <b>笔记：</b>打开笔记模式，在格子里记下候选数字，填对后会自动清理相关笔记。</p>
+    <p>💡 <b>提示：</b>每关 3 次，直接揭示一格正确答案（扣分）。</p>
+    <p>❌ <b>错误：</b>填错会记一次错误，错满 3 次本关失败。</p>
+    <p>⭐ <b>星级：</b>用时越短、错误和提示越少，星星越多；得分累积上全网排行榜。</p>
+    <div class="row-btns"><button class="btn-main" id="howCloseBtn" type="button">知道了</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="logOverlay" hidden>
+  <div class="panel" role="dialog">
+    <h2>📜 更新日志</h2>
+    <div class="log-item"><b>v1.1</b><p>优化体验。</p></div>
+    <div class="log-item"><b>v1.0</b><p>数独闯关首发：30 关难度递进（入门→大师），每题唯一解；笔记、提示、撤销、计时、星级评价；本地存档继续游戏；全网排行榜。</p></div>
+    <div class="row-btns"><button class="btn-main" id="logCloseBtn" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="svipOverlay" hidden>
+  <div class="panel" role="dialog" aria-labelledby="svipTitle">
+    <h2 id="svipTitle">👑 SVIP</h2>
+    <p class="center">开启后可任意跳关、一键通关，成绩不上报排行榜。开关状态保存在本机。</p>
+    <input id="svipCodeInput" type="text" placeholder="输入兑换码" autocomplete="off" aria-label="兑换码">
+    <p class="name-status center" id="svipStatus"></p>
+    <div class="row-btns">
+      <button class="btn-sub" id="svipCloseBtn" type="button">取消</button>
+      <button class="btn-main" id="svipToggleBtn" type="button">兑换开启</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 数据：30 关（离线生成并逐关验证唯一解） ================= */
+var LEVELS = [{"p":"009304216030921804410850039000040001000139060064700092680000900201593680900208103","s":"859374216736921854412856739398642571527139468164785392683417925241593687975268143"},{"p":"890230700000050032502900460001045890453810620000000004016390200349582100200107309","s":"894236751167458932532971468621745893453819627978623514716394285349582176285167349"},{"p":"429007651037000809150040070000405096504000087390000405270054018800109002015802700","s":"429387651637521849158946273782415396564293187391768425273654918846179532915832764"},{"p":"040009763923670018007000000500026401200901857000450206050002300098305072102708005","s":"845219763923674518617583924579826431264931857381457296756142389498365172132798645"},{"p":"830000709950020408724098560098002140103086270602100093019060000007013080080000010","s":"836451729951627438724398561598732146143986275672145893219864357467513982385279614"},{"p":"824610300053040001610050000000007062502400030307298010170026900940070203005900170","s":"824619357753842691619753428491537862582461739367298514178326945946175283235984176"},{"p":"004018700007400610008076002003765190000001000061082000030827409000000381509134207","s":"694218735257493618318576942823765194975341826461982573136827459742659381589134267"},{"p":"130702000076003090402861705058007010004086003700000008007034009080970324009010060","s":"135792846876453291492861735958347612214586973763129458527634189681975324349218567"},{"p":"002001000050004619309056008001467000000085390520100000000640185100903204046510070","s":"462891537857324619319756428931467852674285391528139746793642185185973264246518973"},{"p":"190500300230009050608030970009200030065317009003000410070003008001470690906800020","s":"197528364234769851658134972819246537465317289723985416572693148381472695946851723"},{"p":"000704503080010000003900001540200006800007904600040070008590460005178090902463050","s":"196724583784315629253986741547239816821657934639841275318592467465178392972463158"},{"p":"000000678002400100856000000081360700267040010530102006090500062005000800603028590","s":"419253678372486159856917243981365724267849315534172986798531462125694837643728591"},{"p":"008040050007032100140806372206400089000980067000200031003004805562000000000000603","s":"328147956697532148145896372236471589451983267789265431973624815562318794814759623"},{"p":"690035874300000000508640300920010000715800000036490520003060408000000900009084000","s":"691235874342978165578641392924516783715823649836497521253769418487152936169384257"},{"p":"800007600003084001040030897006000108087000030010000276900068710000001005170050309","s":"825197643793684521641235897436729158287516934519843276954368712362971485178452369"},{"p":"800010000003400902026093014000947000000080400008061500082050009170020650040030008","s":"894612735513478962726593814251947386967385421438261597382756149179824653645139278"},{"p":"900702800030005670607030294000021000104800309060000002400070000506000940700000130","s":"941762853238495671657138294379621485124857369865349712413976528586213947792584136"},{"p":"005700002060500000020460309009000800708001000000800001000600700682100093074295106","s":"845739612963512478127468359219356847738941265456827931591683724682174593374295186"},{"p":"807000005000509000690008001080640050006103000540007103059000030100075009003084000","s":"817426395234519876695738421381642957976153284542897163459261738128375649763984512"},{"p":"502008004409000061000001000640082050050600000201009047800000000005004016094000083","s":"512368794439275861768491532647182359953647128281539647826913475375824916194756283"},{"p":"608000000500000203270085001400108076300407920006002004050300010100000060002000090","s":"648213759591674283273985641429138576315467928786592134954326817137859462862741395"},{"p":"720300000030000410500800070900000040050407160000050802075083600391000008000009000","s":"724361985839572416516894273963128547258437169147956832475283691391645728682719354"},{"p":"003802006001000400008190003000405000050001380016000020604009730000020800080003002","s":"973842156261357498548196273892435617457261389316978524624589731139724865785613942"},{"p":"000000020925100406030000901800000000042035090000047063000004700050060000007002035","s":"164579328925183476738426951873691542642835197591247863216354789359768214487912635"},{"p":"090700000410050009023010045000007080200005067600200900000000000002006400005971002","s":"598724316416853729723619845359167284284395167671248953167432598932586471845971632"},{"p":"000000000030008610200007359040200007560080020000060105093006000004002078000009000","s":"915623784437958612286417359341295867569781423728364195893576241654132978172849536"},{"p":"000048050306500002000000039040000090018002003209000000000007001400000926003200504","s":"192348657386579412754126839547613298618952743239784165925467381471835926863291574"},{"p":"740000050000000006000800030060000020300060000057029000008107009000002013502930700","s":"743691852185273496296845137964718325321564978857329641438157269679482513512936784"},{"p":"200000000510000800060400095040005009056090001000070040002000084000903007107000600","s":"279518436514639872368427195741285369856394721923176548632751984485963217197842653"},{"p":"000001009000920000070800000007000890210000005000100074080605000003000040005070136","s":"652341789841927653379856412437562891218794365596183274184635927763219548925478136"}];
+var DIFFS = ["入门","入门","入门","入门","入门","入门","简单","简单","简单","简单","简单","简单",
+  "中等","中等","中等","中等","中等","中等","困难","困难","困难","困难","困难","困难",
+  "大师","大师","大师","大师","大师","大师"];
+var TOTAL = LEVELS.length;
+var SVIP_HASH = "43b36ca3a94dfe755638c7bb992eb3e625b68ce6cb337a7997ff2fc844760a59";
+var SVIP_MODE = false;
+
+/* ================= 存档 ================= */
+var SAVE_KEY = "wstudio-sudoku-save-v1";
+var SETTINGS_KEY = "wstudio-sudoku-settings-v1";
+function loadJSON(key, fallback) {
+  try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+var save = loadJSON(SAVE_KEY, null) || {};
+save.unlocked = Math.max(1, Math.min(TOTAL, save.unlocked || 1));
+save.stars = save.stars || {}; save.bestTime = save.bestTime || {}; save.bestScore = save.bestScore || {};
+save.current = save.current || null;
+var settings = loadJSON(SETTINGS_KEY, null) || { sound: true, music: true };
+function persist() { saveJSON(SAVE_KEY, save); }
+function totalScore() { var s = 0; for (var k in save.bestScore) s += save.bestScore[k] || 0; return s; }
+function clearedCount() { return Object.keys(save.stars).length; }
+function totalStars() { var s = 0; for (var k in save.stars) s += save.stars[k] || 0; return s; }
+
+/* ================= 音频：WebAudio 合成，无外部资源 ================= */
+var AC = null, musicTimer = null, musicStep = 0;
+function ensureAudio() {
+  if (!AC) {
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+  }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, delay) {
+  if (!settings.sound && type !== "music") return;
+  if (type === "music" && !settings.music) return;
+  var ac = ensureAudio(); if (!ac) return;
+  var t = ac.currentTime + (delay || 0);
+  var osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = type === "music" ? "sine" : (type || "sine");
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(ac.destination);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function sfx(name) {
+  if (!settings.sound) return;
+  if (name === "click") tone(660, 0.08, "triangle", 0.06);
+  else if (name === "place") { tone(523, 0.12, "sine", 0.12); tone(784, 0.14, "sine", 0.08, 0.05); }
+  else if (name === "note") tone(440, 0.07, "triangle", 0.05);
+  else if (name === "wrong") { tone(196, 0.22, "sawtooth", 0.07); tone(147, 0.28, "sawtooth", 0.06, 0.08); }
+  else if (name === "hint") { tone(880, 0.15, "sine", 0.1); tone(1175, 0.2, "sine", 0.08, 0.09); }
+  else if (name === "win") [523,659,784,1047,1319].forEach(function (f, i) { tone(f, 0.32, "triangle", 0.13, i * 0.11); });
+  else if (name === "fail") [392,330,262,196].forEach(function (f, i) { tone(f, 0.3, "triangle", 0.11, i * 0.14); });
+}
+var MUSIC_NOTES = [262,330,392,523,392,330,294,392,440,523,587,523,440,392,330,294];
+function startMusic() {
+  if (musicTimer || !settings.music) return;
+  musicTimer = setInterval(function () {
+    if (!settings.music || document.hidden) return;
+    tone(MUSIC_NOTES[musicStep % MUSIC_NOTES.length], 0.9, "music", 0.035);
+    if (musicStep % 4 === 0) tone(MUSIC_NOTES[musicStep % MUSIC_NOTES.length] / 2, 1.6, "music", 0.028);
+    musicStep++;
+  }, 620);
+}
+function refreshSoundBtn() {
+  document.getElementById("soundBtn").textContent = settings.sound ? "🔊 音效开" : "🔇 音效关";
+}
+
+/* ================= 游戏状态 ================= */
+var G = null; /* {level, puzzle, solution, board[], given[], hinted[], notes[], selected, mistakes, hintsLeft, hintsUsed, seconds, paused, over, noteMode, history[]} */
+var timerId = null;
+var $ = function (id) { return document.getElementById(id); };
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  return (s < 600 ? "0" : "") + Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+}
+function parTime(level) { return 200 + level * 25; }
+
+function newGame(level, resume) {
+  var data = LEVELS[level - 1];
+  var puzzle = data.p.split("").map(Number), solution = data.s.split("").map(Number);
+  G = {
+    level: level, puzzle: puzzle, solution: solution,
+    board: puzzle.slice(),
+    given: puzzle.map(function (v) { return v !== 0; }),
+    hinted: new Array(81).fill(false),
+    notes: Array.from({ length: 81 }, function () { return []; }),
+    selected: -1, mistakes: 0, hintsLeft: 3, hintsUsed: 0,
+    seconds: 0, paused: false, over: false, noteMode: false, history: []
+  };
+  if (resume && save.current && save.current.level === level) {
+    var c = save.current;
+    if (Array.isArray(c.board) && c.board.length === 81) G.board = c.board.slice();
+    if (Array.isArray(c.hinted) && c.hinted.length === 81) G.hinted = c.hinted.slice();
+    if (Array.isArray(c.notes) && c.notes.length === 81) G.notes = c.notes.map(function (n) { return Array.isArray(n) ? n.slice() : []; });
+    G.mistakes = c.mistakes || 0; G.hintsLeft = c.hintsLeft == null ? 3 : c.hintsLeft;
+    G.hintsUsed = c.hintsUsed || 0; G.seconds = c.seconds || 0;
+  }
+  /* 选中第一个空格 */
+  G.selected = G.board.indexOf(0);
+  if (G.selected < 0) G.selected = 0;
+  showGame();
+  renderAll();
+  startTimer();
+  saveProgress();
+}
+function saveProgress() {
+  if (!G || G.over) return;
+  save.current = { level: G.level, board: G.board, hinted: G.hinted, notes: G.notes,
+    mistakes: G.mistakes, hintsLeft: G.hintsLeft, hintsUsed: G.hintsUsed, seconds: G.seconds };
+  persist();
+}
+function startTimer() {
+  stopTimer();
+  timerId = setInterval(function () {
+    if (!G || G.paused || G.over || $("gameScreen").hidden) return;
+    G.seconds++;
+    $("hudTime").textContent = fmtTime(G.seconds);
+    if (G.seconds % 5 === 0) saveProgress();
+  }, 1000);
+}
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+/* ================= 渲染 ================= */
+var cellEls = [], padEls = [];
+function buildBoard() {
+  var board = $("board");
+  for (var i = 0; i < 81; i++) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "cell"; b.setAttribute("role", "gridcell");
+    b.dataset.i = i;
+    var r = Math.floor(i / 9);
+    if (r % 3 === 2 && r !== 8) b.classList.add("row-end");
+    if (r === 8) b.classList.add("last-row");
+    (function (idx) { b.addEventListener("click", function () { selectCell(idx); }); })(i);
+    board.insertBefore(b, $("pauseVeil"));
+    cellEls.push(b);
+  }
+  var pad = $("pad");
+  for (var d = 1; d <= 9; d++) {
+    var p = document.createElement("button");
+    p.type = "button"; p.innerHTML = d + "<small></small>";
+    (function (n) { p.addEventListener("click", function () { inputNumber(n); }); })(d);
+    pad.appendChild(p); padEls.push(p);
+  }
+}
+function peersOf(i) {
+  var r = Math.floor(i / 9), c = i % 9, set = {};
+  for (var k = 0; k < 9; k++) { set[r * 9 + k] = 1; set[k * 9 + c] = 1; }
+  var br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+  for (var dr = 0; dr < 3; dr++) for (var dc = 0; dc < 3; dc++) set[(br + dr) * 9 + bc + dc] = 1;
+  return set;
+}
+function renderAll() {
+  if (!G) return;
+  $("hudLevel").textContent = "第 " + G.level + " 关";
+  $("hudDiff").textContent = DIFFS[G.level - 1] + (save.bestTime[G.level] ? " · 最佳 " + fmtTime(save.bestTime[G.level]) : "");
+  $("hudTime").textContent = fmtTime(G.seconds);
+  $("mistakeNum").textContent = G.mistakes + "/3";
+  $("hudMistakes").textContent = "✕".repeat(G.mistakes) + "·".repeat(3 - G.mistakes);
+  $("hintNum").textContent = G.hintsLeft;
+  $("hintBtn").disabled = G.hintsLeft <= 0 || G.over;
+  $("undoBtn").disabled = !G.history.length || G.over;
+  $("noteBtn").classList.toggle("on", G.noteMode);
+  $("pauseVeil").hidden = !G.paused;
+  $("pauseLabel").textContent = G.paused ? "继续" : "暂停";
+
+  var sel = G.selected, selVal = sel >= 0 ? G.board[sel] : 0;
+  var peers = sel >= 0 ? peersOf(sel) : {};
+  for (var i = 0; i < 81; i++) {
+    var el = cellEls[i], v = G.board[i];
+    el.className = "cell" + (Math.floor(i / 9) % 3 === 2 && Math.floor(i / 9) !== 8 ? " row-end" : "") +
+      (Math.floor(i / 9) === 8 ? " last-row" : "") +
+      (G.given[i] ? " given" : "") + (G.hinted[i] ? " hinted" : "") +
+      (i === sel ? " selected" : (selVal && v === selVal ? " same" : (peers[i] ? " peer" : "")));
+    if (v) { el.textContent = v; }
+    else if (G.notes[i].length) {
+      var html = '<span class="notes">';
+      for (var d = 1; d <= 9; d++) html += "<span>" + (G.notes[i].indexOf(d) >= 0 ? d : "") + "</span>";
+      el.innerHTML = html + "</span>";
+    } else el.textContent = "";
+    el.setAttribute("aria-label", "第" + (Math.floor(i / 9) + 1) + "行第" + (i % 9 + 1) + "列" + (v ? " " + v : " 空"));
+  }
+  for (var n = 1; n <= 9; n++) {
+    var placed = G.board.filter(function (x) { return x === n; }).length;
+    var remain = 9 - placed;
+    padEls[n - 1].querySelector("small").textContent = remain > 0 ? "剩 " + remain : "✓";
+    padEls[n - 1].classList.toggle("done", remain <= 0);
+  }
+}
+function selectCell(i) {
+  if (!G || G.paused || G.over) return;
+  ensureAudio(); startMusic();
+  G.selected = i; sfx("click"); renderAll();
+}
+function pushHistory() {
+  G.history.push({ board: G.board.slice(), hinted: G.hinted.slice(),
+    notes: G.notes.map(function (n) { return n.slice(); }) });
+  if (G.history.length > 100) G.history.shift();
+}
+function inputNumber(n) {
+  if (!G || G.paused || G.over || G.selected < 0) return;
+  ensureAudio(); startMusic();
+  var i = G.selected;
+  if (G.given[i] || G.hinted[i]) { sfx("click"); return; }
+  if (G.noteMode) {
+    if (G.board[i]) return;
+    pushHistory();
+    var idx = G.notes[i].indexOf(n);
+    if (idx >= 0) G.notes[i].splice(idx, 1); else { G.notes[i].push(n); G.notes[i].sort(); }
+    sfx("note"); renderAll(); saveProgress(); return;
+  }
+  if (G.board[i] === n) return;
+  if (n !== G.solution[i]) {
+    G.mistakes++;
+    sfx("wrong");
+    var el = cellEls[i];
+    el.classList.add("wrong"); el.textContent = n;
+    renderHudOnly();
+    setTimeout(function () { renderAll(); }, 420);
+    saveProgress();
+    if (G.mistakes >= 3) setTimeout(failLevel, 500);
+    return;
+  }
+  pushHistory();
+  G.board[i] = n; G.notes[i] = [];
+  var peers = peersOf(i);
+  for (var p in peers) {
+    var pi = Number(p), ni = G.notes[pi].indexOf(n);
+    if (ni >= 0) G.notes[pi].splice(ni, 1);
+  }
+  sfx("place"); renderAll(); saveProgress();
+  checkWin();
+}
+function renderHudOnly() {
+  $("mistakeNum").textContent = G.mistakes + "/3";
+  $("hudMistakes").textContent = "✕".repeat(G.mistakes) + "·".repeat(Math.max(0, 3 - G.mistakes));
+}
+function checkWin() {
+  if (G.board.indexOf(0) >= 0) return;
+  for (var i = 0; i < 81; i++) if (G.board[i] !== G.solution[i]) return;
+  winLevel();
+}
+function levelScore() {
+  var base = 300 + G.level * 40;
+  var timeBonus = Math.max(0, parTime(G.level) - G.seconds) * 2;
+  var score = base + timeBonus - G.mistakes * 100 - G.hintsUsed * 80;
+  return Math.max(100, score);
+}
+function levelStars() {
+  if (G.mistakes === 0 && G.hintsUsed === 0 && G.seconds <= parTime(G.level)) return 3;
+  if (G.mistakes <= 1 && G.hintsUsed <= 1) return 2;
+  return 1;
+}
+function winLevel() {
+  G.over = true; stopTimer();
+  var stars = levelStars(), score = levelScore();
+  if (!save.stars[G.level] || stars > save.stars[G.level]) save.stars[G.level] = stars;
+  if (!save.bestTime[G.level] || G.seconds < save.bestTime[G.level]) save.bestTime[G.level] = G.seconds;
+  if (!save.bestScore[G.level] || score > save.bestScore[G.level]) save.bestScore[G.level] = score;
+  if (G.level >= save.unlocked && G.level < TOTAL) save.unlocked = G.level + 1;
+  save.current = null; persist();
+  sfx("win");
+  $("resultTitle").textContent = G.level >= TOTAL ? "🏆 全部通关！" : "🎉 第 " + G.level + " 关过关啦！";
+  $("resultStars").innerHTML = "★".repeat(stars) + '<span class="off">' + "★".repeat(3 - stars) + "</span>";
+  $("resTime").textContent = fmtTime(G.seconds);
+  $("resMistakes").textContent = G.mistakes;
+  $("resScore").textContent = score;
+  $("resNextBtn").textContent = G.level >= TOTAL ? "回主页" : "下一关 ›";
+  $("resultOverlay").hidden = false;
+  renderAll();
+  lbSubmitTotal();
+}
+function failLevel() {
+  if (!G || G.over) return;
+  G.over = true; stopTimer(); sfx("fail");
+  save.current = null; persist();
+  $("failOverlay").hidden = false;
+}
+
+/* ================= 工具按钮 ================= */
+$("undoBtn").addEventListener("click", function () {
+  if (!G || G.paused || G.over || !G.history.length) return;
+  var h = G.history.pop();
+  G.board = h.board; G.hinted = h.hinted; G.notes = h.notes;
+  sfx("click"); renderAll(); saveProgress();
+});
+$("eraseBtn").addEventListener("click", function () {
+  if (!G || G.paused || G.over || G.selected < 0) return;
+  var i = G.selected;
+  if (G.given[i] || G.hinted[i]) return;
+  if (!G.board[i] && !G.notes[i].length) return;
+  pushHistory(); G.board[i] = 0; G.notes[i] = [];
+  sfx("click"); renderAll(); saveProgress();
+});
+$("noteBtn").addEventListener("click", function () {
+  if (!G) return;
+  G.noteMode = !G.noteMode; sfx("click"); renderAll();
+});
+$("hintBtn").addEventListener("click", function () {
+  if (!G || G.paused || G.over || G.hintsLeft <= 0) return;
+  var target = (G.selected >= 0 && !G.board[G.selected]) ? G.selected : G.board.indexOf(0);
+  if (target < 0) return;
+  pushHistory();
+  G.board[target] = G.solution[target];
+  G.hinted[target] = true; G.notes[target] = [];
+  G.hintsLeft--; G.hintsUsed++; G.selected = target;
+  var peers = peersOf(target);
+  for (var p in peers) {
+    var pi = Number(p), ni = G.notes[pi].indexOf(G.board[target]);
+    if (ni >= 0) G.notes[pi].splice(ni, 1);
+  }
+  sfx("hint"); renderAll(); saveProgress(); checkWin();
+});
+$("pauseBtn").addEventListener("click", function () {
+  if (!G || G.over) return;
+  G.paused = !G.paused; sfx("click"); renderAll(); saveProgress();
+});
+$("restartBtn").addEventListener("click", function () {
+  if (!G) return;
+  save.current = null; persist();
+  sfx("click"); newGame(G.level, false);
+});
+$("backBtn").addEventListener("click", function () { sfx("click"); showStart(); });
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden && G && !G.over && !$("gameScreen").hidden && !G.paused) {
+    G.paused = true; renderAll(); saveProgress();
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (!$("nameOverlay").hidden) return;
+  if ($("gameScreen").hidden || !G) return;
+  var tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key >= "1" && e.key <= "9") inputNumber(Number(e.key));
+  else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") $("eraseBtn").click();
+  else if (e.key === "n" || e.key === "N") $("noteBtn").click();
+  else if (e.key.indexOf("Arrow") === 0) {
+    e.preventDefault();
+    var r = Math.floor(G.selected / 9), c = G.selected % 9;
+    if (e.key === "ArrowUp") r = Math.max(0, r - 1);
+    if (e.key === "ArrowDown") r = Math.min(8, r + 1);
+    if (e.key === "ArrowLeft") c = Math.max(0, c - 1);
+    if (e.key === "ArrowRight") c = Math.min(8, c + 1);
+    selectCell(r * 9 + c);
+  }
+});
+
+/* ================= 界面切换 / 开始界面 ================= */
+function showGame() { $("startScreen").hidden = true; $("gameScreen").hidden = false; }
+function showStart() {
+  stopTimer();
+  if (G && !G.over) saveProgress();
+  $("gameScreen").hidden = true; $("startScreen").hidden = false;
+  renderStart();
+}
+function renderStart() {
+  $("statCleared").textContent = clearedCount() + "/" + TOTAL;
+  $("statStars").textContent = totalStars();
+  $("statScore").textContent = totalScore();
+  var cont = save.current && save.current.level;
+  $("continueBtn").textContent = cont ? "▶ 继续第 " + cont + " 关" :
+    (clearedCount() >= TOTAL ? "▶ 再战大师关" : "▶ 开始第 " + Math.min(save.unlocked, TOTAL) + " 关");
+  var grid = $("levelGrid"); grid.innerHTML = "";
+  for (var lv = 1; lv <= TOTAL; lv++) {
+    (function (level) {
+      var b = document.createElement("button");
+      b.type = "button";
+      var locked = level > save.unlocked && !SVIP_MODE;
+      var stars = save.stars[level] || 0;
+      b.className = "level-btn" + (locked ? " locked" : "") +
+        (cont === level || (!cont && level === save.unlocked) ? " current" : "");
+      b.innerHTML = (locked ? "🔒" : level) + "<small>" + (stars ? "★".repeat(stars) : DIFFS[level - 1]) + "</small>";
+      b.setAttribute("aria-label", "第" + level + "关 " + DIFFS[level - 1] + (locked ? " 未解锁" : ""));
+      b.addEventListener("click", function () {
+        if (locked) { sfx("wrong"); return; }
+        ensureAudio(); startMusic(); sfx("click");
+        newGame(level, cont === level);
+      });
+      grid.appendChild(b);
+    })(lv);
+  }
+}
+$("continueBtn").addEventListener("click", function () {
+  ensureAudio(); startMusic(); sfx("click");
+  if (save.current && save.current.level) newGame(save.current.level, true);
+  else newGame(clearedCount() >= TOTAL ? TOTAL : Math.min(save.unlocked, TOTAL), false);
+});
+$("soundBtn").addEventListener("click", function () {
+  settings.sound = !settings.sound;
+  settings.music = settings.sound;
+  saveJSON(SETTINGS_KEY, settings);
+  refreshSoundBtn();
+  if (settings.sound) { ensureAudio(); startMusic(); sfx("click"); }
+});
+$("howBtn").addEventListener("click", function () { sfx("click"); $("howOverlay").hidden = false; });
+$("howCloseBtn").addEventListener("click", function () { $("howOverlay").hidden = true; });
+$("logBtn").addEventListener("click", function () { sfx("click"); $("logOverlay").hidden = false; });
+$("logCloseBtn").addEventListener("click", function () { $("logOverlay").hidden = true; });
+$("rankBtn").addEventListener("click", function () { sfx("click"); $("rankOverlay").hidden = false; lbLoadBoard(); });
+$("rankCloseBtn").addEventListener("click", function () { $("rankOverlay").hidden = true; });
+$("resHomeBtn").addEventListener("click", function () { $("resultOverlay").hidden = true; showStart(); });
+$("resReplayBtn").addEventListener("click", function () { $("resultOverlay").hidden = true; newGame(G.level, false); });
+$("resNextBtn").addEventListener("click", function () {
+  $("resultOverlay").hidden = true;
+  if (G.level >= TOTAL) showStart(); else newGame(G.level + 1, false);
+});
+$("failHomeBtn").addEventListener("click", function () { $("failOverlay").hidden = true; showStart(); });
+$("failRetryBtn").addEventListener("click", function () { $("failOverlay").hidden = true; newGame(G.level, false); });
+
+/* ================= 用户名锁定制 + 全网排行榜（同其他 W工作室游戏） =================
+   首次进入弹窗选用户名：不联网查重，确认后先本地锁定直接玩，后台
+   POST /api/register 同步；失败存 pendingSync，每次打开自动重试。
+   锁定后游戏内不能改名，改名到大厅申请；已同步账户打开时后台拉
+   /api/my-name 同步最新名。过关上报总分 POST /api/score game='sudoku'，
+   连不上存本地待补报。SVIP 模式不弹窗、不上报。 */
+var LB_API = "https://wstudio-lb.wxl050614.workers.dev";
+var ACCOUNT_KEY = "wstudio_player";
+var LB_NAME_KEY = "wstudio-lb-name-v1";
+var LB_PENDING_KEY = "wstudio-sudoku-lb-pending-v1";
+function cleanPlayerName(name) {
+  return Array.from(String(name == null ? "" : name).replace(/[\u0000-\u001f\u007f<>]/g, "").trim()).slice(0, 12).join("");
+}
+function randomPlayerId() {
+  if (window.crypto && crypto.randomUUID) { try { return crypto.randomUUID(); } catch (e) {} }
+  var bytes = new Uint8Array(16), i;
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  var hex = Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+}
+function randomPlayerName() {
+  var heads = ["小","大","快乐的","勇敢的","闪亮的","机灵的","甜甜的","圆圆的"];
+  var cores = ["狐狸","星果","熊猫","兔子","猫咪","企鹅","松鼠","考拉","小鹿","海豚","蜜桃","柠檬"];
+  return cleanPlayerName(heads[Math.floor(Math.random()*heads.length)] +
+    cores[Math.floor(Math.random()*cores.length)] + (100 + Math.floor(Math.random()*900)));
+}
+function lbSavedName() { try { return (localStorage.getItem(LB_NAME_KEY) || "").slice(0, 12); } catch (e) { return ""; } }
+function savePlayerAccount() {
+  try {
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(playerAccount));
+    if (playerAccount.name) localStorage.setItem(LB_NAME_KEY, playerAccount.name);
+  } catch (e) {}
+}
+function loadOrCreatePlayer() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
+    if (saved && typeof saved.id === "string" && saved.id) {
+      var locked = saved.locked === true && !!cleanPlayerName(saved.name);
+      return { id: saved.id, name: cleanPlayerName(saved.name), locked: locked,
+        pendingSync: locked && saved.pendingSync === true };
+    }
+  } catch (e) {}
+  var account = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(),
+    locked: false, pendingSync: false };
+  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); } catch (e) {}
+  return account;
+}
+var playerAccount = loadOrCreatePlayer();
+function renderPlayerAccount() {
+  if (playerAccount.locked) {
+    $("accountName").textContent = "👤 " + playerAccount.name + "（锁定）";
+    $("accountMeta").textContent = playerAccount.pendingSync ? "已本地锁定，联网后自动同步" : "改名请到大厅申请";
+    $("accountLock").textContent = "🔒";
+    $("lbAccount").textContent = "👤 " + playerAccount.name + "（锁定）";
+  } else {
+    $("accountName").textContent = "👤 未创建用户名";
+    $("accountMeta").textContent = "点按创建，选定后锁定";
+    $("accountLock").textContent = "创建";
+    $("lbAccount").textContent = "👤 未创建用户名";
+  }
+}
+function lbLoadPending() {
+  try {
+    var arr = JSON.parse(localStorage.getItem(LB_PENDING_KEY) || "[]");
+    return Array.isArray(arr) ? arr.filter(function (e) { return e && (e.name || e.player_id) && isFinite(e.score) && e.score > 0; }) : [];
+  } catch (e) { return []; }
+}
+function lbSavePending(arr) { try { localStorage.setItem(LB_PENDING_KEY, JSON.stringify(arr.slice(-20))); } catch (e) {} }
+function lbQueuePending(entry) { var a = lbLoadPending(); a.push(entry); lbSavePending(a); }
+function syncPendingName() {
+  var pending = lbLoadPending(), changed = false;
+  pending.forEach(function (e) {
+    if (!e.player_id || e.player_id === playerAccount.id) {
+      e.player_id = playerAccount.id; e.name = playerAccount.name; changed = true;
+    }
+  });
+  if (changed) lbSavePending(pending);
+}
+function applyLockedName(name, pendingSync) {
+  playerAccount.name = cleanPlayerName(name);
+  playerAccount.locked = true;
+  playerAccount.pendingSync = pendingSync === true;
+  savePlayerAccount(); syncPendingName(); renderPlayerAccount();
+  $("nameOverlay").hidden = true;
+}
+function setNameStatus(text, kind) {
+  $("nameStatus").textContent = text || "";
+  $("nameStatus").className = "name-status center" + (kind ? " " + kind : "");
+}
+function openNameModal(statusText) {
+  if (playerAccount.locked || SVIP_MODE) return;
+  $("nameInput").value = playerAccount.name || "";
+  setNameStatus(statusText || "选好后点「确认并锁定」，不用联网就能直接玩。", statusText ? "bad" : "");
+  $("nameOverlay").hidden = false;
+  setTimeout(function () { $("nameInput").focus(); $("nameInput").select(); }, 60);
+}
+function lbFetchRaw(path, options, timeoutMs) {
+  options = options || {};
+  var ctrl = null, timer = null;
+  if (window.AbortController) {
+    ctrl = new AbortController(); options.signal = ctrl.signal;
+    timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 7000);
+  }
+  return fetch(LB_API + path, options).then(function (res) {
+    if (timer) clearTimeout(timer);
+    return res.json().catch(function () { return {}; }).then(function (data) {
+      return { status: res.status, data: data || {} };
+    });
+  }, function (err) { if (timer) clearTimeout(timer); throw err; });
+}
+function lbFetch(path, options) {
+  return lbFetchRaw(path, options, 7000).then(function (r) {
+    if (r.status < 200 || r.status >= 300) throw new Error("http " + r.status);
+    return r.data;
+  });
+}
+function nameTaken(data) { return !!(data && (data.taken === true || data.exists === true || data.available === false)); }
+function registerName(name) {
+  return lbFetchRaw("/api/register", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_id: playerAccount.id, id: playerAccount.id, name: name })
+  }, 3500).then(function (r) {
+    if (r.status === 409 || nameTaken(r.data)) return "taken";
+    if (r.status >= 200 && r.status < 300) return true;
+    return false;
+  }).catch(function () { return false; });
+}
+function syncRegister(name) {
+  registerName(name).then(function (result) {
+    if (!playerAccount.locked || playerAccount.name !== name) return;
+    if (result === true) {
+      playerAccount.pendingSync = false; savePlayerAccount(); renderPlayerAccount();
+      setTimeout(lbFlushPending, 300);
+    } else if (result === "taken") {
+      playerAccount.locked = false; playerAccount.pendingSync = false;
+      savePlayerAccount(); renderPlayerAccount();
+      openNameModal("❌「" + name + "」已被占用，换一个吧。");
+    }
+  });
+}
+function confirmName() {
+  if (playerAccount.locked) return;
+  var name = cleanPlayerName($("nameInput").value);
+  if (!name) { setNameStatus("请输入用户名（最多 12 字）。", "bad"); $("nameInput").focus(); return; }
+  $("nameInput").value = name;
+  applyLockedName(name, true);
+  sfx("click");
+  syncRegister(name);
+  setTimeout(lbFlushPending, 300);
+}
+$("accountChip").addEventListener("click", function () {
+  ensureAudio();
+  if (!playerAccount.locked) openNameModal();
+});
+$("nameInput").addEventListener("input", function () {
+  var name = cleanPlayerName($("nameInput").value);
+  setNameStatus(name ? "✅「" + name + "」可以确认，选定后锁定。" : "请输入用户名（最多 12 字）。", name ? "ok" : "");
+});
+$("nameInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); confirmName(); }
+  e.stopPropagation();
+});
+$("nameConfirmBtn").addEventListener("click", confirmName);
+
+function lbPostScore(entry) {
+  return lbFetch("/api/score", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(entry)
+  });
+}
+function lbFlushPending() {
+  if (SVIP_MODE || !playerAccount.locked) return;
+  syncPendingName();
+  var arr = lbLoadPending();
+  if (!arr.length) return;
+  var entry = arr[0];
+  entry.player_id = playerAccount.id; entry.name = playerAccount.name;
+  if (!entry.game) entry.game = "sudoku";
+  lbPostScore(entry).then(function () {
+    lbSavePending(lbLoadPending().slice(1));
+    lbFlushPending();
+  }).catch(function () {});
+}
+function lbSubmitTotal() {
+  var score = totalScore();
+  if (SVIP_MODE) { $("lbStatus").textContent = ""; return; }
+  if (score <= 0) { $("lbStatus").textContent = ""; return; }
+  var entry = { game: "sudoku", name: playerAccount.name, score: score,
+    extra: "已通关 " + clearedCount() + "/" + TOTAL + " 关 · ⭐" + totalStars(),
+    player_id: playerAccount.id };
+  if (!playerAccount.locked) {
+    lbQueuePending(entry);
+    $("lbStatus").textContent = "成绩已先存好，创建并锁定用户名后自动上榜。";
+    return;
+  }
+  $("lbStatus").textContent = "正在自动上报成绩…";
+  lbPostScore(entry).then(function (data) {
+    var rank = data && (data.rank || data.position || data.place);
+    if (rank) { $("lbStatus").textContent = "🏆 已自动上榜！全网第 " + rank + " 名"; return; }
+    lbFetch("/api/leaderboard?game=sudoku&limit=50").then(function (d) {
+      var rows = (d && d.rows) || [], found = 0;
+      for (var i = 0; i < rows.length; i++) {
+        if ((rows[i].player_id && rows[i].player_id === entry.player_id) ||
+            (rows[i].name === entry.name && Number(rows[i].score) >= entry.score)) { found = i + 1; break; }
+      }
+      $("lbStatus").textContent = found ? "🏆 已自动上榜！全网第 " + found + " 名" : "🏆 成绩已自动上报，点排行榜瞧瞧名次";
+    }).catch(function () { $("lbStatus").textContent = "🏆 成绩已自动上报！"; });
+  }).catch(function () {
+    lbQueuePending(entry);
+    $("lbStatus").textContent = "服务器暂时连不上，成绩已存到本地，下次打开游戏会自动补报。";
+  });
+}
+function lbRenderMsg(html, withRetry) {
+  var list = $("rankList"); list.innerHTML = "";
+  var div = document.createElement("div");
+  div.className = "rank-msg"; div.innerHTML = html;
+  if (withRetry) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "btn-main"; btn.textContent = "重新加载";
+    btn.style.cssText = "margin-top:10px;padding:9px 22px;border-radius:12px;font-weight:800";
+    btn.addEventListener("click", lbLoadBoard);
+    div.appendChild(document.createElement("br")); div.appendChild(btn);
+  }
+  list.appendChild(div);
+}
+function lbLoadBoard() {
+  renderPlayerAccount();
+  lbRenderMsg("加载中…", false);
+  lbFetch("/api/leaderboard?game=sudoku&limit=50").then(function (data) {
+    var rows = (data && data.rows) || [];
+    if (!rows.length) { lbRenderMsg("还没有人上榜，<br>通关一局成绩自动上榜，拿下第一名！", false); return; }
+    var list = $("rankList"); list.innerHTML = "";
+    var medals = ["🥇","🥈","🥉"];
+    rows.slice(0, 50).forEach(function (row, i) {
+      var item = document.createElement("div");
+      var isMine = !!(row.player_id && row.player_id === playerAccount.id);
+      item.className = "rank-row" + (isMine ? " mine" : "");
+      var no = document.createElement("div"); no.className = "rank-no";
+      no.textContent = medals[i] || String(i + 1);
+      var main = document.createElement("div"); main.className = "rank-main";
+      var nm = document.createElement("div"); nm.className = "rank-name";
+      nm.textContent = String(row.name == null ? "无名玩家" : row.name);
+      if (isMine) {
+        var me = document.createElement("span"); me.className = "rank-me"; me.textContent = "我";
+        nm.appendChild(me);
+      }
+      main.appendChild(nm);
+      var extraText = row.extra ? String(row.extra) : "";
+      if (row.ts) {
+        var ts = Number(row.ts);
+        if (ts > 0 && ts < 1e12) ts *= 1000;
+        var d = new Date(ts);
+        if (isFinite(d.getTime())) extraText += (extraText ? " · " : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+      }
+      if (extraText) {
+        var ex = document.createElement("div"); ex.className = "rank-extra"; ex.textContent = extraText;
+        main.appendChild(ex);
+      }
+      var sc = document.createElement("div"); sc.className = "rank-score";
+      sc.textContent = String(row.score == null ? 0 : row.score);
+      item.appendChild(no); item.appendChild(main); item.appendChild(sc);
+      list.appendChild(item);
+    });
+  }).catch(function () {
+    lbRenderMsg("排行榜暂时连不上，<br>不影响玩游戏，稍后再来看看。", true);
+  });
+}
+function syncMyName() {
+  if (SVIP_MODE) return;
+  lbFetchRaw("/api/my-name?player_id=" + encodeURIComponent(playerAccount.id), null, 3500)
+    .then(function (r) {
+      var name = r.data && cleanPlayerName(r.data.name);
+      if (r.status >= 200 && r.status < 300 && name) {
+        if (!playerAccount.locked || (!playerAccount.pendingSync && name !== playerAccount.name)) {
+          applyLockedName(name, false);
+        }
+      }
+    }).catch(function () {});
+}
+function initAccountGate() {
+  if (SVIP_MODE) return;
+  if (playerAccount.locked && playerAccount.pendingSync) syncRegister(playerAccount.name);
+  else syncMyName();
+  if (!playerAccount.locked) openNameModal();
+}
+
+/* ================= SVIP 模式（兑换码 hash 校验，开关状态存本地） ================= */
+var SVIP_KEY = "wstudio-sudoku-svip-v1";
+function setSvip(on) {
+  SVIP_MODE = !!on;
+  try { localStorage.setItem(SVIP_KEY, on ? "1" : "0"); } catch (e) {}
+  document.body.classList.toggle("svip", SVIP_MODE);
+  $("svipBar").hidden = !SVIP_MODE;
+  if (SVIP_MODE) $("nameOverlay").hidden = true;
+  refreshSvipEntry();
+  renderStart();
+  if (G) renderAll();
+}
+function refreshSvipEntry() {
+  var label = SVIP_MODE ? "👑 SVIP 已开启 · 点此关闭" : "🔑 解锁SVIP";
+  $("svipEntryStart").textContent = label;
+  $("svipEntryGame").textContent = SVIP_MODE ? "👑 SVIP 已开启" : "🔑 解锁SVIP";
+}
+function initSvipBar() {
+  var sel = $("svipLevelSelect"); sel.innerHTML = "";
+  for (var lv = 1; lv <= TOTAL; lv++) {
+    var o = document.createElement("option");
+    o.value = lv; o.textContent = "第 " + lv + " 关 · " + DIFFS[lv - 1];
+    sel.appendChild(o);
+  }
+}
+function openSvipModal() {
+  $("svipCodeInput").value = "";
+  $("svipStatus").textContent = SVIP_MODE ? "SVIP 已开启，可以随时关掉。" : "输入兑换码，正确即开启 SVIP。";
+  $("svipStatus").className = "name-status center";
+  $("svipToggleBtn").textContent = SVIP_MODE ? "关闭 SVIP" : "兑换开启";
+  $("svipOverlay").hidden = false;
+  if (!SVIP_MODE) setTimeout(function () { $("svipCodeInput").focus(); }, 60);
+}
+function svipToggleAction() {
+  if (SVIP_MODE) {
+    setSvip(false); sfx("click");
+    $("svipOverlay").hidden = true;
+    return;
+  }
+  var code = $("svipCodeInput").value.trim();
+  if (!code) { $("svipStatus").textContent = "请输入兑换码。"; $("svipStatus").className = "name-status center bad"; return; }
+  if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+    $("svipStatus").textContent = "当前环境不支持校验，换个浏览器试试。";
+    $("svipStatus").className = "name-status center bad"; return;
+  }
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)).then(function (buf) {
+    var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return ("0" + b.toString(16)).slice(-2);
+    }).join("");
+    if (hex === SVIP_HASH) {
+      setSvip(true); sfx("win");
+      $("svipOverlay").hidden = true;
+    } else {
+      $("svipStatus").textContent = "❌ 兑换码不对，再检查一下。";
+      $("svipStatus").className = "name-status center bad";
+      sfx("wrong");
+    }
+  }).catch(function () {
+    $("svipStatus").textContent = "校验失败，请重试。";
+    $("svipStatus").className = "name-status center bad";
+  });
+}
+$("svipEntryStart").addEventListener("click", function () { ensureAudio(); sfx("click"); openSvipModal(); });
+$("svipEntryGame").addEventListener("click", function () { ensureAudio(); sfx("click"); openSvipModal(); });
+$("svipToggleBtn").addEventListener("click", svipToggleAction);
+$("svipCloseBtn").addEventListener("click", function () { $("svipOverlay").hidden = true; });
+$("svipCodeInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); svipToggleAction(); }
+  e.stopPropagation();
+});
+$("svipJumpBtn").addEventListener("click", function () {
+  var lv = Number($("svipLevelSelect").value);
+  if (lv >= 1 && lv <= TOTAL) { save.current = null; persist(); newGame(lv, false); }
+});
+$("svipWinBtn").addEventListener("click", function () {
+  if (!G || G.over) return;
+  G.board = G.solution.slice(); G.paused = false;
+  renderAll(); checkWin();
+});
+
+/* ================= 启动 ================= */
+buildBoard();
+initSvipBar();
+try { if (localStorage.getItem(SVIP_KEY) === "1") setSvip(true); else refreshSvipEntry(); }
+catch (e) { refreshSvipEntry(); }
+refreshSoundBtn();
+renderPlayerAccount();
+renderStart();
+setTimeout(lbFlushPending, 1500);
+setTimeout(initAccountGate, 700);
+</script>
+</body>
+</html>

@@ -51,7 +51,32 @@
     padding: 0;
   }
   .hud-btn:active { background: rgba(255,255,255,.2); }
-  #ownerClearBtn { width: auto; padding: 0 10px; font-size: 13px; font-weight: 800; background: rgba(245,185,33,.22); border-color: rgba(245,185,33,.6); display: none; }
+  #svipClearBtn { width: auto; padding: 0 10px; font-size: 13px; font-weight: 800; background: rgba(245,185,33,.22); border-color: rgba(245,185,33,.6); display: none; }
+  /* ---------- SVIP ---------- */
+  .svip-entry { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; }
+  .svip-unlock-btn {
+    min-height: 32px; padding: 5px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255,215,94,.45); background: rgba(255,215,94,.08);
+    color: #ffe9a8; font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: 1px;
+  }
+  .svip-unlock-btn:active { background: rgba(255,215,94,.22); }
+  .svip-toggle-wrap { display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 900; color: #ffd75e; }
+  .svip-toggle-wrap.show { display: inline-flex; }
+  .svip-switch {
+    position: relative; width: 48px; height: 27px; flex: 0 0 auto; padding: 0; cursor: pointer;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.3);
+    background: rgba(255,255,255,.14); transition: background .18s ease;
+  }
+  .svip-switch .knob {
+    position: absolute; top: 2px; left: 2px; width: 21px; height: 21px; border-radius: 50%;
+    background: #cfd6ff; transition: left .18s ease, background .18s ease;
+  }
+  .svip-switch[aria-checked="true"] { background: linear-gradient(92deg, #f5b921, #ff2ea6); border-color: rgba(255,215,94,.8); }
+  .svip-switch[aria-checked="true"] .knob { left: 23px; background: #fff; }
+  .svip-state { font-size: 12px; font-weight: 700; color: #c3cbff; min-width: 36px; text-align: left; }
+  #svipHint { min-height: 20px; margin: 8px 2px 0; font-size: 13px; color: #9aa6e8; text-align: left; }
+  #svipHint.ok { color: #5eeaa0; }
+  #svipHint.err { color: #ff8fa5; }
   /* ---------- Stage ---------- */
   #stage {
     position: relative; flex: 1 1 auto; min-height: 0;
@@ -185,12 +210,12 @@
   .log-item { font-size: 14px; line-height: 1.75; color: #d6dcff; }
   .log-item b { color: #ffd75e; }
   .log-item ul { margin: 4px 0 0; padding-left: 20px; }
-  #nameInput {
+  #nameInput, #svipInput {
     width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; font-size: 17px;
     border: 1px solid rgba(140,160,255,.5); background: rgba(255,255,255,.08); color: #fff;
     font-family: inherit; outline: none;
   }
-  #nameInput:focus { border-color: #ffd75e; }
+  #nameInput:focus, #svipInput:focus { border-color: #ffd75e; }
   .name-actions { display: flex; gap: 10px; margin-top: 14px; }
   .name-actions .btn-primary { flex: 1; min-height: 48px; font-size: 17px; padding: 10px; }
   .name-actions .btn-ghost { flex: 0 0 auto; }
@@ -224,7 +249,7 @@
       <div id="livesVal" aria-label="剩余生命">❤️❤️❤️</div>
       <div><span id="waveVal">第 1 波</span> <span id="comboVal"></span></div>
     </div>
-    <button id="ownerClearBtn" class="hud-btn" type="button">🧹 清砖</button>
+    <button id="svipClearBtn" class="hud-btn" type="button">🧹 清砖</button>
     <button id="soundBtn" class="hud-btn" type="button" aria-label="声音开关">🔊</button>
     <button id="pauseBtn" class="hud-btn" type="button" aria-label="暂停">⏸️</button>
   </header>
@@ -247,6 +272,10 @@
       <div class="btn-row">
         <button id="lbBtn" class="btn-ghost" type="button">🏆 排行榜</button>
         <button id="logBtn" class="btn-ghost" type="button">📋 更新日志</button>
+      </div>
+      <div class="svip-entry">
+        <button id="svipUnlockBtn" class="svip-unlock-btn" type="button">👑 解锁SVIP</button>
+        <span class="svip-toggle-wrap"><span>👑 SVIP</span><button class="svip-switch" type="button" role="switch" aria-checked="false" aria-label="SVIP开关"><span class="knob"></span></button><span class="svip-state">已关闭</span></span>
       </div>
       <p class="howto">手指左右拖动挡板接球（鼠标也行），拖动瞄准、松手发球。<br>⚠️ 砖块每隔几秒整体下压并补新行，压到挡板线直接扣命！连击有时间窗口，断连清零。</p>
       <div class="legend">
@@ -278,6 +307,9 @@
     <section id="pauseScreen" class="overlay">
       <p id="overTitle2" style="font-size:32px;font-weight:900;margin:0 0 16px;letter-spacing:3px">已暂停</p>
       <button id="resumeBtn" class="btn-primary" type="button">继续游戏</button>
+      <div class="svip-entry">
+        <span class="svip-toggle-wrap"><span>👑 SVIP</span><button class="svip-switch" type="button" role="switch" aria-checked="false" aria-label="SVIP开关"><span class="knob"></span></button><span class="svip-state">已关闭</span></span>
+      </div>
       <div class="btn-row">
         <button id="restartBtn" class="btn-ghost" type="button">🔄 重新开始</button>
         <button id="pauseHomeBtn" class="btn-ghost" type="button">🏠 返回开始</button>
@@ -300,6 +332,18 @@
         <h2>📋 更新日志</h2>
         <p class="sub">《无尽打砖块》 · W工作室</p>
         <div class="log-item">
+          <b>v1.5</b> · 2026-12-28
+          <ul>
+            <li>优化体验</li>
+          </ul>
+        </div>
+        <div class="log-item" style="margin-top:12px">
+          <b>v1.4</b> · 2026-12-28
+          <ul>
+            <li>优化游戏体验</li>
+          </ul>
+        </div>
+        <div class="log-item" style="margin-top:12px">
           <b>v1.3</b> · 2026-12-28
           <ul>
             <li>离线也能创建用户名：查重/注册连不上或超时不再挡住玩家，用户名先在本机锁定直接开玩，联网后打开游戏会自动同步到服务器，排队的成绩也会一并补报</li>
@@ -347,6 +391,19 @@
         </div>
       </div>
     </div>
+    <!-- 解锁SVIP -->
+    <div id="svipModal" class="modal" role="dialog" aria-label="解锁SVIP">
+      <div class="sheet">
+        <h2>👑 解锁SVIP</h2>
+        <p class="sub">输入兑换码即可解锁SVIP，解锁后可随时开关。</p>
+        <input id="svipInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入兑换码" />
+        <p id="svipHint"></p>
+        <div class="name-actions">
+          <button id="svipCancelBtn" class="btn-ghost" type="button">取消</button>
+          <button id="svipConfirmBtn" class="btn-primary" type="button">确认解锁</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer id="footer">《无尽打砖块》© 2026 W 工作室。未经许可不得复制、修改、商用或二次发布；欢迎分享本游戏链接。本小游戏最终解释权与归属权归 W 工作室所有。</footer>
@@ -356,8 +413,19 @@
 (function () {
   "use strict";
   var LB_API = "https://wstudio-lb.wxl050614.workers.dev";
-  var OWNER_HASH = "259f118d51e70940845a7883d6b4e5c4214a4b748f2c2ac6d064b22d8468be67";
-  var isOwner = false;
+  var SVIP_HASH = "43b36ca3a94dfe755638c7bb992eb3e625b68ce6cb337a7997ff2fc844760a59";
+  var svipUnlocked = false, svipOn = false;
+  try {
+    svipUnlocked = localStorage.getItem("wstudio_svip_unlocked") === "1";
+    svipOn = svipUnlocked && localStorage.getItem("wstudio_svip_on") !== "0";
+  } catch (e) {}
+  function svipActive() { return svipUnlocked && svipOn; }
+  function saveSVIP() {
+    try {
+      localStorage.setItem("wstudio_svip_unlocked", svipUnlocked ? "1" : "0");
+      localStorage.setItem("wstudio_svip_on", svipOn ? "1" : "0");
+    } catch (e) {}
+  }
 
   /* ---------------- 自动账户 ---------------- */
   function randomNickname() {
@@ -484,7 +552,7 @@
     });
   }
   function reportScore(score, broken) {
-    if (isOwner || score <= 0) return;
+    if (svipActive() || score <= 0) return;
     var payload = {
       game: "brick",
       name: player.name,
@@ -498,22 +566,91 @@
     flushQueue();
   }
 
-  /* ---------------- 主人模式 ---------------- */
-  (function checkOwner() {
-    var m = /[?&]owner=([^&]+)/.exec(location.search || "");
-    if (!m) return;
-    var key = decodeURIComponent(m[1]);
-    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return;
-    crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)).then(function (buf) {
+  /* ---------------- SVIP：兑换码解锁 + 开关 ---------------- */
+  function refreshSVIPUI() {
+    var unlockBtn = document.getElementById("svipUnlockBtn");
+    if (unlockBtn) unlockBtn.style.display = svipUnlocked ? "none" : "";
+    Array.prototype.forEach.call(document.querySelectorAll(".svip-toggle-wrap"), function (wrap) {
+      wrap.classList.toggle("show", svipUnlocked);
+      var sw = wrap.querySelector(".svip-switch");
+      var st = wrap.querySelector(".svip-state");
+      if (sw) sw.setAttribute("aria-checked", svipOn ? "true" : "false");
+      if (st) st.textContent = svipOn ? "已开启" : "已关闭";
+    });
+    var clearBtn = document.getElementById("svipClearBtn");
+    if (clearBtn) clearBtn.style.display = svipActive() ? "grid" : "none";
+  }
+  function setSVIPOn(on) {
+    svipOn = !!on && svipUnlocked;
+    saveSVIP();
+    refreshSVIPUI();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".svip-switch"), function (sw) {
+    sw.addEventListener("click", function () { setSVIPOn(!svipOn); });
+  });
+  function setSVIPHint(text, cls) {
+    var hint = document.getElementById("svipHint");
+    hint.textContent = text || "";
+    hint.className = cls || "";
+  }
+  function openSVIP() {
+    document.getElementById("svipInput").value = "";
+    setSVIPHint("");
+    document.getElementById("svipModal").classList.add("show");
+    setTimeout(function () { document.getElementById("svipInput").focus(); }, 60);
+  }
+  function closeSVIP() { document.getElementById("svipModal").classList.remove("show"); }
+  var svipChecking = false;
+  function submitSVIPCode() {
+    if (svipChecking) return;
+    var code = document.getElementById("svipInput").value.trim();
+    if (!code) { setSVIPHint("先输入兑换码吧", "err"); return; }
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) {
+      setSVIPHint("当前环境不支持验证，请换个浏览器再试", "err");
+      return;
+    }
+    svipChecking = true;
+    var btn = document.getElementById("svipConfirmBtn");
+    btn.disabled = true;
+    btn.textContent = "验证中…";
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(code)).then(function (buf) {
       var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
         return ("0" + b.toString(16)).slice(-2);
       }).join("");
-      if (hex === OWNER_HASH) {
-        isOwner = true;
-        document.getElementById("ownerClearBtn").style.display = "grid";
+      svipChecking = false;
+      btn.disabled = false;
+      btn.textContent = "确认解锁";
+      if (hex === SVIP_HASH) {
+        svipUnlocked = true;
+        svipOn = true;
+        saveSVIP();
+        refreshSVIPUI();
+        closeSVIP();
+        floater(W / 2, H * 0.4, "👑 SVIP已开启", "#ffd75e", 20);
+        ensureAudio();
+        sfx("power");
+      } else {
+        setSVIPHint("✗ 兑换码不正确，再检查一下", "err");
+        document.getElementById("svipInput").select();
       }
-    }).catch(function () {});
-  })();
+    }).catch(function () {
+      svipChecking = false;
+      btn.disabled = false;
+      btn.textContent = "确认解锁";
+      setSVIPHint("验证失败，请再试一次", "err");
+    });
+  }
+  document.getElementById("svipUnlockBtn").addEventListener("click", openSVIP);
+  document.getElementById("svipCancelBtn").addEventListener("click", closeSVIP);
+  document.getElementById("svipConfirmBtn").addEventListener("click", submitSVIPCode);
+  document.getElementById("svipInput").addEventListener("input", function () { setSVIPHint(""); });
+  document.getElementById("svipInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") submitSVIPCode();
+    e.stopPropagation();
+  });
+  document.getElementById("svipModal").addEventListener("click", function (e) {
+    if (e.target === this) closeSVIP();
+  });
 
   /* ---------------- DOM ---------------- */
   var $ = function (id) { return document.getElementById(id); };
@@ -758,9 +895,9 @@
       }
     });
     shakeUntil = nowMs + 420;
-    if (isOwner) {
+    if (svipActive()) {
       pressTimer = 8;
-      floater(W / 2, H * 0.4, "主人模式 · 已清掉压线砖块", "#ffd75e", 16);
+      floater(W / 2, H * 0.4, "SVIP · 已清掉压线砖块", "#ffd75e", 16);
       return;
     }
     loseLife(true);
@@ -1009,7 +1146,7 @@
       }
       // 底部
       if (ball.y - ball.r > H) {
-        if (isOwner) {
+        if (svipActive()) {
           ball.y = H - ball.r;
           ball.vy = -Math.abs(ball.vy);
         } else {
@@ -1544,8 +1681,8 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && state === "playing") togglePause();
   });
-  $("ownerClearBtn").addEventListener("click", function () {
-    if (!isOwner || state !== "playing") return;
+  $("svipClearBtn").addEventListener("click", function () {
+    if (!svipActive() || state !== "playing") return;
     ensureAudio();
     var n = 0;
     bricks.forEach(function (b) {
@@ -1799,6 +1936,7 @@
 
   /* ---------------- 启动 ---------------- */
   resize();
+  refreshSVIPUI();
   refreshPlayerUI();
   newGame();
   state = "start";
