@@ -214,28 +214,29 @@
   .account-main small { font-size: 11px; color: #b9c3f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .account-edit { flex: 0 0 auto; font-size: 12.5px; font-weight: 800; color: #ffe9a8; }
   /* ---------- 创建用户名弹窗（首次进入，选定即锁定） ---------- */
-  .name-overlay { z-index: 7; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .78); }
+  .name-overlay { z-index: 7; justify-content: safe center; padding: 16px; background: rgba(10, 13, 38, .78); }
   .name-card {
-    width: min(340px, 100%);
-    display: flex; flex-direction: column; gap: 11px;
-    padding: 20px 18px 16px;
+    width: min(340px, 100%); max-height: 100%; overflow-y: auto;
+    display: flex; flex-direction: column; gap: clamp(7px, calc(var(--sh, 600px) * .018), 11px);
+    padding: clamp(13px, calc(var(--sh, 600px) * .032), 20px) 18px clamp(11px, calc(var(--sh, 600px) * .026), 16px);
     border-radius: 20px; text-align: center;
     background: linear-gradient(180deg, #2a3268, #1e2450);
     border: 1px solid rgba(255, 201, 77, .5);
     box-shadow: 0 22px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);
   }
-  .name-card h2 { margin: 0; font-size: 22px; letter-spacing: .06em; color: #ffe9a8; }
-  .name-card p { margin: 0 auto; font-size: 13.5px; line-height: 1.65; }
+  .name-card > *, .svip-box > * { flex: 0 0 auto; } /* 一屏内不挤压任何一行 */
+  .name-card h2 { margin: 0; font-size: clamp(18px, calc(var(--sh, 600px) * .042), 22px); letter-spacing: .06em; color: #ffe9a8; }
+  .name-card p { margin: 0 auto; font-size: clamp(12px, calc(var(--sh, 600px) * .028), 13.5px); line-height: 1.55; }
   .name-card input {
-    width: 100%; min-height: 46px;
-    padding: 10px 14px; border-radius: 999px; text-align: center;
+    width: 100%; min-height: clamp(40px, calc(var(--sh, 600px) * .09), 46px);
+    padding: 8px 14px; border-radius: 999px; text-align: center;
     font: inherit; font-size: 17px; font-weight: 700; color: #fff;
     background: rgba(16, 20, 52, .72);
     border: 1px solid rgba(255, 201, 77, .75);
     outline: none; user-select: text; -webkit-user-select: text;
   }
   .name-card input::placeholder { color: #9aa6dd; font-weight: 400; font-size: 15px; }
-  .name-status { min-height: 20px; font-size: 13px; line-height: 1.5; color: #eef1ff; }
+  .name-status { min-height: 18px; font-size: 12.5px; line-height: 1.45; color: #eef1ff; }
   .name-status.ok { color: #7fe0a8; }
   .name-status.bad { color: #ffb3b3; }
   /* ---------- 更新日志 ---------- */
@@ -255,7 +256,7 @@
     font-size: 11px; font-weight: 800; letter-spacing: .03em;
     color: #5a3603; background: linear-gradient(180deg, #ffe9a8, #ffb52e);
   }
-  .changelog-overlay { z-index: 5; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .72); }
+  .changelog-overlay { z-index: 5; justify-content: safe center; padding: 16px; background: rgba(10, 13, 38, .72); }
   .changelog-card {
     width: min(340px, 100%); max-height: 100%;
     display: flex; flex-direction: column; gap: 12px;
@@ -311,68 +312,109 @@
     background: linear-gradient(180deg, #b8f0c8, #5fd68a);
     box-shadow: 0 6px 18px rgba(61,187,122,.35), inset 0 1px 0 #fff;
   }
-  /* ---------- 玩法介绍 ---------- */
-  .guide-overlay { z-index: 6; justify-content: center; padding: 14px; background: rgba(10, 13, 38, .74); }
+  /* ---------- 玩法介绍：翻页式，一页一屏，不长滚 ---------- */
+  .guide-overlay { z-index: 6; justify-content: safe center; padding: 12px; background: rgba(10, 13, 38, .74); }
   .guide-card {
-    width: min(362px, 100%); max-height: 100%;
-    display: flex; flex-direction: column; gap: 11px;
-    padding: 17px 16px 15px;
+    width: min(362px, 100%); height: 100%; max-height: 100%;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 14px 16px 13px;
     border-radius: 22px; text-align: left;
     background: linear-gradient(180deg, #2d3670, #1d2350);
     border: 1px solid rgba(255, 201, 77, .5);
     box-shadow: 0 22px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2);
     overflow: hidden;
   }
-  .guide-list {
-    display: flex; flex-direction: column; gap: 10px;
-    overflow-y: auto; min-height: 0; padding-right: 2px;
-    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  .guide-head-right { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+  .guide-count { font-size: 12.5px; font-weight: 700; color: #b9c3f2; font-variant-numeric: tabular-nums; }
+  .guide-pages { flex: 1 1 auto; min-height: 0; position: relative; }
+  .guide-page { display: none; height: 100%; }
+  .guide-page.is-active {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(9px, calc(var(--sh, 600px) * .022), 16px);
+    animation: guide-in .22s ease-out;
   }
-  .guide-step {
-    display: flex; gap: 11px; align-items: center;
-    padding: 10px 12px; border-radius: 16px;
-    background: rgba(255,255,255,.07);
-    border: 1px solid rgba(255,255,255,.13);
-  }
+  @keyframes guide-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .guide-page.from-prev.is-active { animation-name: guide-in-prev; }
+  @keyframes guide-in-prev { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
   .guide-art {
-    flex: 0 0 auto; width: 94px; height: 62px;
-    border-radius: 12px;
+    flex: 0 0 auto;
+    width: min(238px, calc(var(--sh, 600px) * .44), 86%);
+    height: auto; aspect-ratio: 208 / 132;
+    border-radius: 16px;
     background: linear-gradient(180deg, #232c63, #342a63);
     border: 1px solid rgba(255,255,255,.16);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.3);
   }
-  .guide-step-text { min-width: 0; }
-  .guide-step-text h3 { margin: 0 0 3px; font-size: 14.5px; color: #ffe9a8; letter-spacing: .01em; }
+  .guide-step-text { min-width: 0; text-align: center; }
+  .guide-step-text h3 {
+    margin: 0 0 7px; color: #ffe9a8; letter-spacing: .01em;
+    font-size: clamp(16px, calc(var(--sh, 600px) * .034), 20px);
+  }
   .guide-step-text h3 .step-no {
-    display: inline-grid; place-items: center; width: 19px; height: 19px; margin-right: 6px;
-    border-radius: 50%; font-size: 12px; font-weight: 800; color: #5a3603; vertical-align: -3px;
+    display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 7px;
+    border-radius: 50%; font-size: 13px; font-weight: 800; color: #5a3603; vertical-align: -4px;
     background: linear-gradient(180deg, #ffe9a8, #ffb52e);
   }
-  .guide-step-text p { margin: 0; max-width: none; font-size: 13px; line-height: 1.58; color: #eef1ff; }
-  .guide-step-text p b { color: #ffe9a8; }
-  .guide-sec {
-    padding: 11px 12px; border-radius: 16px;
-    background: rgba(255,255,255,.07);
-    border: 1px solid rgba(255,255,255,.13);
+  .guide-step-text p {
+    margin: 0 auto; max-width: 300px; color: #eef1ff;
+    font-size: clamp(13px, calc(var(--sh, 600px) * .027), 15px); line-height: 1.66;
   }
-  .guide-sec h3 { margin: 0 0 7px; font-size: 15px; color: #ffe9a8; }
-  .guide-sec p { margin: 7px 0 0; max-width: none; font-size: 13px; line-height: 1.6; color: #eef1ff; }
+  .guide-step-text p b { color: #ffe9a8; }
+  .guide-sec h3 {
+    margin: 0; text-align: center; color: #ffe9a8;
+    font-size: clamp(16px, calc(var(--sh, 600px) * .034), 20px);
+  }
+  .guide-sec p {
+    margin: 0; max-width: 304px; text-align: center; color: #eef1ff;
+    font-size: clamp(12.5px, calc(var(--sh, 600px) * .025), 14px); line-height: 1.62;
+  }
   .guide-sec p b { color: #ffe9a8; }
-  .guide-evo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 2px; }
-  .guide-evo-item { flex: 0 0 auto; width: 52px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .guide-nav {
+    flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 4px 10px;
+  }
+  .guide-nav-btn {
+    flex: 0 0 auto; min-width: 88px; min-height: 42px; padding: 8px 16px;
+    border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 14.5px; font-weight: 800; letter-spacing: .04em; color: #ffe9a8;
+    background: rgba(255, 201, 77, .12); border: 1px solid rgba(255, 201, 77, .55);
+    touch-action: manipulation;
+  }
+  .guide-nav-btn:active { transform: translateY(1px); }
+  .guide-nav-btn:disabled { opacity: .35; }
+  .guide-nav-btn.primary {
+    color: #5a3603; border-color: transparent;
+    background: linear-gradient(180deg, #ffe9a8, #ffb52e);
+    box-shadow: 0 8px 20px rgba(255, 170, 40, .4), inset 0 1px 0 #fff, inset 0 -3px 0 rgba(160, 95, 0, .45);
+  }
+  .guide-dots { order: -1; flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 2px; }
+  .guide-dot {
+    width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer;
+    display: grid; place-items: center; touch-action: manipulation;
+  }
+  .guide-dot::after {
+    content: ""; width: 7px; height: 7px; border-radius: 999px;
+    background: rgba(255,255,255,.32); transition: width .18s, background .18s;
+  }
+  .guide-dot.is-active::after { width: 18px; background: #ffc94d; }
+  .guide-evo { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 6px 2px; }
+  .guide-evo-item { flex: 0 0 auto; width: 58px; display: flex; flex-direction: column; align-items: center; text-align: center; }
   .guide-evo-item canvas { width: 38px; height: 38px; }
-  .guide-evo-item .evo-name { font-size: 10.5px; font-weight: 700; color: #fff; line-height: 1.25; }
+  .guide-evo-item .evo-name { font-size: 10.5px; font-weight: 700; color: #fff; line-height: 1.25; white-space: nowrap; }
   .guide-evo-item .evo-pts { font-size: 10px; color: #b9c3f2; font-variant-numeric: tabular-nums; }
   .guide-evo-arrow { align-self: center; color: #ffc94d; font-weight: 800; font-size: 13px; padding-bottom: 22px; }
-  .guide-tips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-  .guide-tips li { font-size: 13px; line-height: 1.58; color: #eef1ff; padding-left: 20px; position: relative; }
+  .guide-tips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: clamp(7px, calc(var(--sh, 600px) * .016), 12px); max-width: 304px; }
+  .guide-tips li {
+    font-size: clamp(13px, calc(var(--sh, 600px) * .027), 15px); line-height: 1.62;
+    color: #eef1ff; padding-left: 20px; position: relative;
+  }
   .guide-tips li::before { content: "✦"; position: absolute; left: 2px; color: #ffc94d; }
   .guide-tips b { color: #ffe9a8; }
   @media (max-width: 360px) {
-    .guide-art { width: 88px; height: 58px; }
-    .guide-step { gap: 9px; padding: 9px 10px; }
+    .guide-nav-btn { min-width: 78px; padding: 8px 12px; font-size: 13.5px; }
+    .guide-evo-item { width: 48px; }
   }
-  .rank-overlay { z-index: 6; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .72); }
+  .rank-overlay { z-index: 6; justify-content: safe center; padding: 16px; background: rgba(10, 13, 38, .72); }
   .rank-card {
     width: min(350px, 100%); max-height: 100%;
     display: flex; flex-direction: column; gap: 10px;
@@ -431,7 +473,7 @@
   .lb-status { margin-top: 8px; font-size: 13px; line-height: 1.55; color: #eef1ff; }
   .lb-status:empty { display: none; }
   /* ---------- SVIP 解锁弹窗 ---------- */
-  .svip-overlay { z-index: 8; justify-content: center; padding: 16px; background: rgba(10, 13, 38, .78); }
+  .svip-overlay { z-index: 8; justify-content: safe center; padding: 16px; background: rgba(10, 13, 38, .78); }
   .svip-card { width: min(340px, 100%); }
   .svip-card[hidden], .svip-box[hidden] { display: none; }
   .svip-box { display: flex; flex-direction: column; gap: 11px; }
@@ -612,53 +654,56 @@
       <div class="start-links">
         <button class="changelog-btn guide-entry" type="button" aria-haspopup="dialog">📖 玩法介绍</button>
         <button class="changelog-btn" id="rankBtn" type="button" aria-haspopup="dialog">🏆 排行榜</button>
-        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.10</span></button>
+        <button class="changelog-btn" id="changelogBtn" type="button" aria-haspopup="dialog">更新日志 <span>v1.11</span></button>
         <button class="changelog-btn svip-entry" type="button" aria-haspopup="dialog">👑 解锁SVIP</button>
       </div>
-      <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格<br>账户与存档保存在这台设备上，换设备不互通</p>
+      <p style="font-size:12px;color:#b9c3f2">连锁合成有加倍 · 电脑：← → + 空格</p>
     </div>
 
     <div class="overlay guide-overlay" id="guideOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="guideTitle">
       <div class="guide-card">
         <div class="changelog-head">
           <h2 id="guideTitle">📖 玩法介绍</h2>
-          <button class="changelog-x" id="guideCloseBtn" type="button" aria-label="关闭玩法介绍">×</button>
+          <div class="guide-head-right">
+            <span class="guide-count" id="guideCount" aria-live="polite">1 / 6</span>
+            <button class="changelog-x" id="guideCloseBtn" type="button" aria-label="关闭玩法介绍">×</button>
+          </div>
         </div>
-        <div class="guide-list">
-          <div class="guide-step">
+        <div class="guide-pages" id="guidePages">
+          <section class="guide-page">
             <canvas class="guide-art" id="guideArtDrop" width="208" height="132" aria-hidden="true"></canvas>
             <div class="guide-step-text">
               <h3><span class="step-no">1</span>拖动选位置，松手掉落</h3>
               <p>手指<b>左右拖动</b>，顶部的星果跟着移动，虚线是它掉下去的路线；<b>松手</b>它就掉进果堆。右上角能提前看到<b>下一个</b>是什么果。</p>
             </div>
-          </div>
-          <div class="guide-step">
+          </section>
+          <section class="guide-page">
             <canvas class="guide-art" id="guideArtMerge" width="208" height="132" aria-hidden="true"></canvas>
             <div class="guide-step-text">
               <h3><span class="step-no">2</span>两个相同，合成更大</h3>
               <p>两颗<b>一样的星果</b>碰到一起，就合成大一号的新星果并得分。果越大，分越多——一路合到<b>黄金星果王</b>！</p>
             </div>
-          </div>
-          <div class="guide-step">
+          </section>
+          <section class="guide-page">
             <canvas class="guide-art" id="guideArtCombo" width="208" height="132" aria-hidden="true"></canvas>
             <div class="guide-step-text">
               <h3><span class="step-no">3</span>连锁合成，分翻倍</h3>
               <p>一次掉落引发<b>接连合成</b>就是连锁：1.5 秒内每多合一次，倍数 +1（×2、×3…），得分按倍数翻。把相同的果<b>挨着放</b>，更容易连锁。</p>
             </div>
-          </div>
-          <div class="guide-step">
+          </section>
+          <section class="guide-page">
             <canvas class="guide-art" id="guideArtKing" width="208" height="132" aria-hidden="true"></canvas>
             <div class="guide-step-text">
               <h3><span class="step-no">4</span>别让果堆冲过红线</h3>
               <p>果堆堆到<b>红色虚线</b>以上停住不下去，这一局就结束啦。两颗<b>黄金星果王</b>相撞会绽放消失，一次奖 <b>2000 分</b>（再乘连锁倍数）。</p>
             </div>
-          </div>
-          <div class="guide-sec">
+          </section>
+          <section class="guide-page guide-sec">
             <h3>🍓 进化路线（合成得分）</h3>
             <div class="guide-evo" id="guideEvo"></div>
             <p>掉下来的只有前 5 种（星莓～蜜桃星），更大的全靠合成。数字是合成出它时得的分。</p>
-          </div>
-          <div class="guide-sec">
+          </section>
+          <section class="guide-page guide-sec">
             <h3>💡 小技巧</h3>
             <ul class="guide-tips">
               <li><b>大果靠边靠底</b>：把大星果沉到角落，中间留给小果滚动合成。</li>
@@ -666,10 +711,14 @@
               <li><b>先看下一个</b>：右上角预告下一个果，提前给它留好位置。</li>
               <li><b>别堵死中间</b>：果堆表面尽量平整，免得小果卡在缝里合不到。</li>
             </ul>
-            <p>电脑操作：<b>← →</b> 或 <b>A / D</b> 移动，<b>空格</b>掉落，<b>P</b> 暂停。成绩会自动上全网排行榜。</p>
-          </div>
+            <p>电脑操作：<b>← →</b> 或 <b>A / D</b> 移动，<b>空格</b>掉落，<b>P</b> 暂停。</p>
+          </section>
         </div>
-        <button class="big-btn changelog-close-btn" id="guideOkBtn" type="button">看懂啦，开始玩</button>
+        <div class="guide-nav">
+          <button class="guide-nav-btn" id="guidePrevBtn" type="button">上一页</button>
+          <div class="guide-dots" id="guideDots" role="tablist" aria-label="玩法介绍页码"></div>
+          <button class="guide-nav-btn primary" id="guideNextBtn" type="button">下一页</button>
+        </div>
       </div>
     </div>
 
@@ -681,7 +730,11 @@
         </div>
         <div class="changelog-list">
           <article class="changelog-item latest">
-            <div class="changelog-meta"><b>v1.10</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <div class="changelog-meta"><b>v1.11</b><time datetime="2026-12-28">2026-12-28</time><span class="new">最新</span></div>
+            <p>玩法介绍改翻页式：一页一屏，点「下一页」、圆点或左右滑动翻页，不用再长滚。画面按手机一屏适配，开始与结算界面更清爽。</p>
+          </article>
+          <article class="changelog-item">
+            <div class="changelog-meta"><b>v1.10</b><time datetime="2026-12-28">2026-12-28</time></div>
             <p>新增「玩法介绍」：开始界面（暂停时也能）点开，图文看懂掉落、合成、连锁、红线与 11 级进化路线，还有小技巧。界面美化：标题星果装饰、入口按钮与计分卡质感升级。</p>
           </article>
           <article class="changelog-item">
@@ -743,7 +796,7 @@
     <div class="overlay name-overlay" id="nameOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
       <div class="name-card">
         <h2 id="nameTitle">👤 创建用户名</h2>
-        <p>第一次进入，先选好你的用户名（最多 12 字）。<br><b>选定后锁定</b>，不用联网查重就能直接玩；网络不通时先本地锁定，联网后自动同步。若同步时发现已被占用，会提醒你换一个。以后改名需要到游戏大厅提交申请。</p>
+        <p>第一次进入，先选好用户名（最多 12 字）。<b>选定后锁定</b>，不用联网就能直接玩；网络不通时先本地锁定，联网后自动同步。若已被占用，会提醒你换一个。以后改名到游戏大厅申请。</p>
         <input id="nameInput" type="text" maxlength="12" placeholder="输入用户名" autocomplete="off" aria-label="用户名">
         <div class="name-status" id="nameStatus" role="status"></div>
         <button class="big-btn" id="nameConfirmBtn" type="button">确认并锁定</button>
@@ -777,7 +830,7 @@
       <p class="final-score">本局得分<br><strong id="finalScore">0</strong></p>
       <p id="overDetail"></p>
       <div class="lb-submit" id="lbSubmitBox" hidden>
-        <div class="lb-submit-title">🏆 成绩自动上榜</div>
+        <div class="lb-submit-title">🏆 本局名次</div>
         <div class="lb-account" id="lbAccount"></div>
         <div class="lb-status" id="lbStatus" role="status"></div>
       </div>
@@ -1098,29 +1151,56 @@ function randomPlayerName() {
   return cleanPlayerName(heads[Math.floor(Math.random() * heads.length)] +
     cores[Math.floor(Math.random() * cores.length)] + num);
 }
+/* wstudio_player 与大厅共用：大厅登录态存在其中的 token 字段里。
+   本游戏回写时必须原样保留 token（以及其他不认识的字段），
+   只更新 id/name/locked/pendingSync，绝不把登录态冲掉。 */
+function readStoredPlayer() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
+    return saved && typeof saved === "object" ? saved : null;
+  } catch (e) { return null; }
+}
 function savePlayerAccount() {
   try {
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(playerAccount));
+    var stored = readStoredPlayer();
+    var out = {};
+    /* 同一账户：先带上已存的全部字段（含 token），再覆盖本游戏维护的字段；
+       大厅刚刷新过的 token 以存储里的最新值为准 */
+    if (stored && stored.id === playerAccount.id) {
+      Object.keys(stored).forEach(function (k) { out[k] = stored[k]; });
+    }
+    out.id = playerAccount.id;
+    out.name = playerAccount.name;
+    out.locked = playerAccount.locked;
+    out.pendingSync = playerAccount.pendingSync;
+    /* 存储里同账户却没 token = 大厅已退出登录，不拿内存里的旧 token 复活它；
+       只有存储整体不在时，才用内存里带着的 token 补上 */
+    if (!stored && "token" in playerAccount) out.token = playerAccount.token;
+    if ("token" in out) playerAccount.token = out.token;
+    else delete playerAccount.token;
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(out));
     if (playerAccount.name) localStorage.setItem(LB_NAME_KEY, playerAccount.name);
   } catch (e) { /* 存不了就只在本页有效，不影响游玩 */ }
 }
 function loadOrCreatePlayer() {
-  try {
-    var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
-    if (saved && typeof saved.id === "string" && saved.id) {
-      var locked = saved.locked === true && !!cleanPlayerName(saved.name);
-      return {
-        id: saved.id,
-        name: cleanPlayerName(saved.name),
-        locked: locked,
-        pendingSync: locked && saved.pendingSync === true
-      };
-    }
-  } catch (e) { /* 账户数据损坏就重新生成 */ }
-  /* 未锁定：旧昵称或随机名只作弹窗预填建议，确认注册后才算数 */
-  var account = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(), locked: false, pendingSync: false };
-  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); } catch (e) { /* 忽略 */ }
-  return account;
+  var saved = readStoredPlayer();
+  if (saved && typeof saved.id === "string" && saved.id) {
+    var locked = saved.locked === true && !!cleanPlayerName(saved.name);
+    var account = {
+      id: saved.id,
+      name: cleanPlayerName(saved.name),
+      locked: locked,
+      pendingSync: locked && saved.pendingSync === true
+    };
+    if ("token" in saved) account.token = saved.token; /* 登录态原样带在身上，回写时不丢 */
+    return account;
+  }
+  /* 未锁定：旧昵称或随机名只作弹窗预填建议，确认注册后才算数；
+     已有记录里若带 token（大厅先登录的），生成新 id 时也保留下来 */
+  var fresh = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(), locked: false, pendingSync: false };
+  if (saved && "token" in saved) fresh.token = saved.token;
+  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(fresh)); } catch (e) { /* 忽略 */ }
+  return fresh;
 }
 var playerAccount = loadOrCreatePlayer();
 
@@ -1171,7 +1251,7 @@ function setNameStatus(text, kind) {
 function openNameModal(statusText) {
   if (playerAccount.locked || SVIP_ON) return;
   lbEls.nameInput.value = playerAccount.name || "";
-  setNameStatus(statusText || "选好后点「确认并锁定」，不用联网就能直接玩。", statusText ? "bad" : "");
+  setNameStatus(statusText || "选好后点「确认并锁定」即可直接玩。", statusText ? "bad" : "");
   lbEls.nameOverlay.hidden = false;
   setTimeout(function () { lbEls.nameInput.focus(); lbEls.nameInput.select(); }, 60);
 }
@@ -1357,10 +1437,10 @@ function lbSetupSubmit() {
       game: "star", name: playerAccount.name, score: lbSnapshot.score,
       extra: lbSnapshot.extra, player_id: playerAccount.id
     });
-    lbEls.lbStatus.textContent = "成绩已先存好，创建并锁定用户名后自动上榜。";
+    lbEls.lbStatus.textContent = "成绩已先存好，创建并锁定用户名后上报。";
     return;
   }
-  lbEls.lbStatus.textContent = "正在自动上报成绩…";
+  lbEls.lbStatus.textContent = "上报中…";
   lbDoSubmit();
 }
 function lbDoSubmit() {
@@ -1373,11 +1453,11 @@ function lbDoSubmit() {
     extra: lbSnapshot.extra,
     player_id: playerAccount.id
   };
-  lbEls.lbStatus.textContent = "正在自动上报成绩…";
+  lbEls.lbStatus.textContent = "上报中…";
   lbPostScore(entry).then(function (data) {
     var rank = data && (data.rank || data.position || data.place);
     if (rank) {
-      lbEls.lbStatus.textContent = "🏆 已自动上榜！全网第 " + rank + " 名";
+      lbEls.lbStatus.textContent = "🏆 全网第 " + rank + " 名";
       return;
     }
     /* 服务端没回名次就拉榜单，按 player_id 找自己 */
@@ -1390,14 +1470,14 @@ function lbDoSubmit() {
         }
       }
       lbEls.lbStatus.textContent = found
-        ? "🏆 已自动上榜！全网第 " + found + " 名"
-        : "🏆 成绩已自动上报，点「看排行榜」瞧瞧名次";
+        ? "🏆 全网第 " + found + " 名"
+        : "🏆 点「看排行榜」瞧瞧名次";
     }).catch(function () {
-      lbEls.lbStatus.textContent = "🏆 成绩已自动上报！";
+      lbEls.lbStatus.textContent = "🏆 点「看排行榜」瞧瞧名次";
     });
   }).catch(function () {
     lbQueuePending(entry); /* 失败入队，下次打开自动补报 */
-    lbEls.lbStatus.textContent = "服务器暂时连不上，成绩已存到本地，下次打开游戏会自动补报。";
+    lbEls.lbStatus.textContent = "服务器暂时连不上，成绩已存到本地，下次打开再报。";
   });
 }
 
@@ -1423,7 +1503,7 @@ function lbLoadBoard() {
   lbFetch("/api/leaderboard?game=star&limit=50").then(function (data) {
     var rows = (data && data.rows) || [];
     if (!rows.length) {
-      lbRenderMsg("还没有人上榜，<br>打完一局成绩自动上榜，拿下第一名！", false);
+      lbRenderMsg("还没有人上榜，<br>打完一局，拿下第一名！", false);
       return;
     }
     lbEls.rankList.innerHTML = "";
@@ -2266,21 +2346,74 @@ el.changelogOverlay.addEventListener("click", function (e) {
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && !el.changelogOverlay.hidden) closeChangelog();
 });
-/* 玩法介绍面板：开始/暂停界面打开，可关闭（× / 看懂啦 / 点面板外 / Esc） */
+/* 玩法介绍：翻页式一页一屏，上一页/下一页、圆点、左右滑动、方向键都能翻；
+   开始/暂停界面打开，每次从第一页看起，最后一页点「看懂啦，开始玩」关闭 */
 var guideOverlay = document.getElementById("guideOverlay");
-function openGuide() { guideOverlay.hidden = false; }
+var guidePages = Array.prototype.slice.call(document.querySelectorAll("#guidePages .guide-page"));
+var guideDotsBox = document.getElementById("guideDots");
+var guidePrevBtn = document.getElementById("guidePrevBtn");
+var guideNextBtn = document.getElementById("guideNextBtn");
+var guidePageIndex = 0;
+var guideDots = guidePages.map(function (_, i) {
+  var dot = document.createElement("button");
+  dot.type = "button";
+  dot.className = "guide-dot";
+  dot.setAttribute("aria-label", "第 " + (i + 1) + " 页");
+  dot.addEventListener("click", function () { showGuidePage(i); });
+  guideDotsBox.appendChild(dot);
+  return dot;
+});
+function showGuidePage(index) {
+  var next = Math.max(0, Math.min(guidePages.length - 1, index));
+  var backwards = next < guidePageIndex;
+  guidePageIndex = next;
+  guidePages.forEach(function (page, i) {
+    page.classList.toggle("is-active", i === guidePageIndex);
+    page.classList.toggle("from-prev", backwards);
+  });
+  guideDots.forEach(function (dot, i) {
+    dot.classList.toggle("is-active", i === guidePageIndex);
+    dot.setAttribute("aria-current", i === guidePageIndex ? "true" : "false");
+  });
+  document.getElementById("guideCount").textContent = (guidePageIndex + 1) + " / " + guidePages.length;
+  guidePrevBtn.disabled = guidePageIndex === 0;
+  guideNextBtn.textContent = guidePageIndex === guidePages.length - 1 ? "看懂啦，开始玩" : "下一页";
+}
+function openGuide() { showGuidePage(0); guideOverlay.hidden = false; }
 function closeGuide() { guideOverlay.hidden = true; }
 Array.prototype.forEach.call(document.querySelectorAll(".guide-entry"), function (btn) {
   btn.addEventListener("click", openGuide);
 });
 document.getElementById("guideCloseBtn").addEventListener("click", closeGuide);
-document.getElementById("guideOkBtn").addEventListener("click", closeGuide);
+guidePrevBtn.addEventListener("click", function () { showGuidePage(guidePageIndex - 1); });
+guideNextBtn.addEventListener("click", function () {
+  if (guidePageIndex >= guidePages.length - 1) closeGuide();
+  else showGuidePage(guidePageIndex + 1);
+});
 guideOverlay.addEventListener("click", function (e) {
   if (e.target === guideOverlay) closeGuide();
 });
+/* 左右滑动翻页 */
+var guideTouchX = null, guideTouchY = null;
+guideOverlay.addEventListener("touchstart", function (e) {
+  var t = e.changedTouches[0];
+  guideTouchX = t.clientX; guideTouchY = t.clientY;
+}, { passive: true });
+guideOverlay.addEventListener("touchend", function (e) {
+  if (guideTouchX === null) return;
+  var t = e.changedTouches[0];
+  var dx = t.clientX - guideTouchX, dy = t.clientY - guideTouchY;
+  guideTouchX = guideTouchY = null;
+  if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  showGuidePage(guidePageIndex + (dx < 0 ? 1 : -1));
+}, { passive: true });
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && !guideOverlay.hidden) closeGuide();
+  if (guideOverlay.hidden) return;
+  if (e.key === "Escape") closeGuide();
+  else if (e.key === "ArrowRight") showGuidePage(guidePageIndex + 1);
+  else if (e.key === "ArrowLeft") showGuidePage(guidePageIndex - 1);
 });
+showGuidePage(0);
 el.continueBtn.addEventListener("click", continueGame);
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);

@@ -25,71 +25,75 @@
       linear-gradient(165deg, #1a2750 0%, #24356b 46%, #15384c 100%);
     background-size: auto, auto, 34px 34px, 34px 34px, auto;
     color: var(--ink); user-select: none; -webkit-user-select: none;
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   button { font-family: inherit; cursor: pointer; border: none; min-height: 36px; }
   button:active { transform: translateY(1px) scale(.985); }
   .screen { height: 100dvh; max-width: 540px; margin: 0 auto; display: flex; flex-direction: column;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 10px; }
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 14px
+      calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
   [hidden] { display: none !important; }
 
   /* ---------- W 工作室金色徽章 ---------- */
-  .badge { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px;
+  .badge { display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-radius: 14px;
     background: linear-gradient(100deg, #8a6414, #d9a92c 45%, #f3d67a 70%, #b8860b);
     box-shadow: 0 3px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.55); color: #3a2a05; }
-  .seal { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px;
+  .seal { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px;
     background: #b3231b; color: #fff; font-family: Georgia, serif; font-weight: 900; font-size: 20px;
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); transform: rotate(-4deg); }
   .badge-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .badge-text b { font-size: 15px; letter-spacing: .14em; white-space: nowrap; }
-  .badge-text span { font-size: 10.5px; font-weight: 600; opacity: .9; }
+  .badge-text span { font-size: 10.5px; font-weight: 600; opacity: .9;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* ---------- 开始界面 ---------- */
-  #startScreen { gap: 9px; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
-  #startScreen::-webkit-scrollbar { display: none; }
-  .title-wrap { text-align: center; padding-top: 2px; }
-  .title-wrap h1 { margin: 0; font-size: clamp(32px, 9.5vw, 44px); letter-spacing: .18em; font-weight: 900;
+  /* 开始界面一屏装下：不滚动，关卡网格吸收剩余高度 */
+  #startScreen { gap: clamp(4px, .75dvh, 7px); overflow: hidden; justify-content: space-between; }
+  #startScreen > * { flex: none; }
+  .title-wrap { text-align: center; }
+  .title-wrap h1 { margin: 0; font-size: clamp(30px, min(8.6vw, 4.8dvh), 42px); line-height: 1.15; letter-spacing: .18em; font-weight: 900;
     background: linear-gradient(180deg, #fff8dc, #f3c94e 72%, #d9a92c); -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 3px 8px rgba(0,0,0,.45)); }
-  .title-wrap p { margin: 3px 0 0; font-size: 12.5px; color: #c6d2ff; letter-spacing: .08em; }
+  .title-wrap p { margin: 2px 0 0; font-size: 12px; color: #c6d2ff; letter-spacing: .08em; }
   /* ---------- 新手介绍卡 ---------- */
-  .intro-card { padding: 11px 13px 10px; border-radius: 18px; text-align: left;
+  .intro-card { padding: 9px 12px 8px; border-radius: 18px; text-align: left;
     background: linear-gradient(150deg, rgba(255,217,94,.16), rgba(255,255,255,.07) 55%);
     border: 1px solid rgba(255,217,94,.45); box-shadow: var(--card-shadow); }
   .intro-head { display: flex; align-items: center; gap: 8px; }
   .intro-head b { flex: 1; font-size: 15px; letter-spacing: .04em; color: #ffe9a8; }
   .intro-more { flex: none; min-height: 30px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
     color: #4a3200; background: linear-gradient(180deg, #ffe082, #f0b93c); box-shadow: 0 3px 0 #a97a12; }
-  .intro-goal { margin: 6px 0 9px; font-size: 13px; line-height: 1.6; color: #eef1ff; }
+  .intro-goal { margin: 4px 0 6px; font-size: 12px; line-height: 1.5; color: #eef1ff; }
   .intro-goal b { color: var(--gold); }
   .intro-steps { display: flex; gap: 7px; }
-  .intro-step { flex: 1; padding: 7px 4px 6px; border-radius: 12px; text-align: center;
+  .intro-step { flex: 1; padding: 5px 4px; border-radius: 12px; text-align: center;
     background: rgba(10,16,44,.38); border: 1px solid rgba(255,255,255,.14); }
-  .intro-step .n { display: grid; place-items: center; width: 20px; height: 20px; margin: 0 auto 3px; border-radius: 50%;
+  .intro-step .n { display: grid; place-items: center; width: 17px; height: 17px; margin: 0 auto 2px; border-radius: 50%;
     background: linear-gradient(180deg, #ffe082, #f0b93c); color: #4a3200; font-size: 12px; font-weight: 900; }
-  .intro-step b { display: block; font-size: 12.5px; }
-  .intro-step span { display: block; margin-top: 1px; font-size: 10.5px; line-height: 1.4; color: var(--muted); }
+  .intro-step b { display: block; font-size: 12px; line-height: 1.3; }
+  .intro-step span { display: block; margin-top: 1px; font-size: 10px; line-height: 1.35; color: var(--muted); }
   .account-chip { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
-    padding: 7px 12px; border-radius: 14px; background: var(--glass); color: #eef1ff;
+    padding: 4px 12px; border-radius: 14px; background: var(--glass); color: #eef1ff; line-height: 1.3;
     border: 1px solid var(--glass-line); box-shadow: var(--card-shadow); }
   .account-chip .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .account-chip b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .account-chip small { font-size: 11px; color: #b9c6f5; }
   .account-chip .lock { font-size: 13px; font-weight: 700; color: #ffd95e; }
   .stats-row { display: flex; gap: 8px; }
-  .stat { flex: 1; text-align: center; padding: 6px 2px; border-radius: 12px; background: var(--glass);
+  .stat { flex: 1; text-align: center; padding: 3px 2px; border-radius: 12px; background: var(--glass); line-height: 1.3;
     border: 1px solid var(--glass-line); box-shadow: var(--card-shadow); }
-  .stat b { display: block; font-size: 17px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .stat b { display: block; font-size: 16px; color: var(--gold); font-variant-numeric: tabular-nums; }
   .stat span { font-size: 11px; color: #b9c6f5; }
-  .big-btn { width: 100%; padding: 13px; border-radius: 16px; font-size: 19px; font-weight: 900; letter-spacing: .12em;
+  .big-btn { width: 100%; padding: clamp(8px, 1.25dvh, 11px); border-radius: 16px; font-size: 18px; font-weight: 900; letter-spacing: .12em;
     color: #4a3200; background: linear-gradient(180deg, #ffe082, #f0b93c); box-shadow: 0 5px 0 #a97a12, 0 10px 20px rgba(0,0,0,.35); }
   .big-btn:active { box-shadow: 0 2px 0 #a97a12; }
   .section-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; color: #dbe4ff; }
   .section-label small { font-weight: 500; color: #9fb0e8; font-size: 11px; }
-  .level-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
-  .level-btn { position: relative; padding: 5px 0 4px; border-radius: 12px;
+  .level-grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr);
+    gap: 6px; flex: 1 1 auto !important; min-height: 0; max-height: 330px; }
+  .level-btn { position: relative; min-height: 0; padding: 2px 0; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07));
     border: 1px solid var(--glass-line); box-shadow: 0 4px 10px rgba(4,8,28,.25), inset 0 1px 0 rgba(255,255,255,.16);
     color: #fff; font-size: 16px; font-weight: 800; line-height: 1.15; }
@@ -102,17 +106,18 @@
     box-shadow: 0 0 0 2px rgba(255,217,94,.55), 0 6px 14px rgba(4,8,28,.35); }
   .level-btn.current small { color: #ffe9a8; }
   .menu-row { display: flex; gap: 8px; }
-  .menu-btn { flex: 1; padding: 10px 2px; border-radius: 14px;
+  .menu-btn { flex: 1; padding: 7px 2px; border-radius: 14px;
     background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.07));
     border: 1px solid var(--glass-line); box-shadow: var(--card-shadow);
     color: #eef1ff; font-size: 14px; font-weight: 700; }
-  .declaration { margin-top: auto; font-size: 10.5px; line-height: 1.55; color: #93a5dd; text-align: center; }
+  .declaration { margin: 0; font-size: 9.5px; line-height: 1.4; color: #93a5dd; text-align: center; }
 
   /* ---------- 游戏界面 ---------- */
-  #gameScreen { gap: 8px; --board: min(94vw, 460px, calc(100dvh - 318px)); }
+  #gameScreen { gap: clamp(6px, 1dvh, 10px); justify-content: space-between;
+    --board: min(94vw, 460px, calc(100dvh - 318px)); }
   body.svip #gameScreen { --board: min(94vw, 460px, calc(100dvh - 366px)); }
   .hud { display: flex; align-items: center; gap: 8px; }
-  .hud .back, .hud .help { flex: none; width: 40px; height: 40px; border-radius: 12px; font-size: 18px;
+  .hud .back, .hud .help { flex: none; width: clamp(40px, 5.4dvh, 46px); height: clamp(40px, 5.4dvh, 46px); border-radius: 12px; font-size: 18px;
     background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07));
     border: 1px solid var(--glass-line); box-shadow: var(--card-shadow); color: #fff; }
   .hud .help { font-size: 16px; font-weight: 900; color: var(--gold); }
@@ -124,7 +129,10 @@
   .hud .pill b { font-size: 15px; font-variant-numeric: tabular-nums; }
   .hud .pill small { display: block; font-size: 10px; color: #b9c6f5; }
   .mistakes { color: #ff8a80; letter-spacing: 2px; }
-  .board-wrap { display: grid; place-items: center; }
+  /* 游戏界面一屏装下：各区块均匀分布剩余高度，不留一大块空白 */
+  .board-wrap { display: grid; place-items: center; flex: none; min-height: 0; }
+  #gameScreen > .hud, #gameScreen > .tools, #gameScreen > .pad,
+  #gameScreen > .svip-bar, #gameScreen > .game-foot { flex: none; }
   .board { width: var(--board); height: var(--board); display: grid; grid-template-columns: repeat(9, 1fr);
     grid-template-rows: repeat(9, 1fr); background: #fbfcff; border: 3px solid #0d1738; border-radius: 14px;
     overflow: hidden; position: relative;
@@ -149,19 +157,19 @@
   .pause-veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; text-align: center;
     background: rgba(16,26,61,.88); color: #fff; font-size: 20px; font-weight: 800; letter-spacing: .1em; }
   .tools { display: flex; gap: 7px; }
-  .tool { flex: 1; padding: 6px 0 5px; border-radius: 13px;
+  .tool { flex: 1; padding: clamp(6px, 1.1dvh, 10px) 0 clamp(5px, 1dvh, 9px); border-radius: 13px;
     background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.07));
     border: 1px solid var(--glass-line); box-shadow: var(--card-shadow);
     color: #eef1ff; font-size: 12px; font-weight: 700; line-height: 1.25; }
-  .tool .ico { display: block; font-size: 18px; }
+  .tool .ico { display: block; font-size: clamp(18px, 2.6dvh, 22px); }
   .tool.on { background: linear-gradient(180deg, #5b86ff, #2f56d8); border-color: var(--gold); color: #fff;
     box-shadow: 0 0 0 2px rgba(255,217,94,.45); }
   .tool:disabled { opacity: .4; }
   .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
-  .pad button { padding: 6px 0 5px; border-radius: 13px;
+  .pad button { padding: clamp(6px, 1.2dvh, 11px) 0 clamp(5px, 1.1dvh, 10px); border-radius: 13px;
     background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.09));
     border: 1px solid rgba(255,255,255,.26); box-shadow: 0 5px 0 rgba(8,13,40,.45), inset 0 1px 0 rgba(255,255,255,.25);
-    color: #fff; font-size: 22px; font-weight: 800; line-height: 1.1; }
+    color: #fff; font-size: clamp(22px, 3.2dvh, 26px); font-weight: 800; line-height: 1.1; }
   .pad button:active { box-shadow: 0 2px 0 rgba(8,13,40,.45); }
   .pad button small { display: block; font-size: 10px; font-weight: 600; color: #c9d6ff; }
   .pad button.done { opacity: .32; }
@@ -172,7 +180,7 @@
     font-weight: 700; background: #fff3cf; color: #5a4200; border: none; }
   .svip-bar select { max-width: 118px; }
   .game-foot { text-align: center; font-size: 10px; color: #7e90c9; }
-  .svip-entry { align-self: center; padding: 6px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  .svip-entry { align-self: center; min-height: 30px; padding: 4px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
     color: #ffe9a8; background: rgba(184,134,11,.22); border: 1px solid rgba(217,169,44,.65); }
   .svip-entry.inline { padding: 2px 10px; font-size: 11px; min-height: 28px; vertical-align: middle; }
 
@@ -183,11 +191,28 @@
     background: linear-gradient(180deg, #2e407e, #1c2a59); border: 1px solid rgba(255,255,255,.28);
     border-top: 3px solid var(--gold-deep);
     border-radius: 20px; padding: 20px 18px; box-shadow: 0 24px 56px rgba(0,0,0,.55); text-align: center; }
-  /* ---------- 图文玩法教程 ---------- */
-  .how-sec { text-align: left; margin-top: 14px; }
-  .how-sec > h3 { margin: 0 0 7px; font-size: 15px; color: #ffe9a8; letter-spacing: .04em; }
-  .how-sec p { margin: 5px 0; }
-  .mini-board { width: min(252px, 76vw); aspect-ratio: 1; margin: 8px auto 6px; display: grid;
+  /* ---------- 图文玩法教程：翻页式，一页一屏不滚动 ---------- */
+  .how-panel { height: min(620px, calc(100dvh - 36px)); max-height: calc(100dvh - 36px);
+    display: flex; flex-direction: column; overflow: hidden; touch-action: pan-y; }
+  .how-panel h2 { flex: none; }
+  .how-sub { flex: none; }
+  .how-pages { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .how-page { flex: 1 1 auto; min-height: 0; overflow: hidden; text-align: left;
+    display: flex; flex-direction: column; justify-content: center; animation: howIn .22s ease; }
+  .how-page[hidden] { display: none !important; }
+  @keyframes howIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .how-page > h3 { margin: 0 0 8px; font-size: 16px; color: #ffe9a8; letter-spacing: .04em; }
+  .how-page p { margin: 6px 0; }
+  .how-nav { flex: none; display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .how-nav-btn { flex: none; min-width: 92px; padding: 11px 10px; border-radius: 14px;
+    font-size: 14.5px; font-weight: 800; }
+  .how-nav-btn:disabled { opacity: .35; }
+  .how-dots { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .how-dot { width: 9px; height: 9px; min-height: 0; padding: 0; border-radius: 999px;
+    background: rgba(255,255,255,.28); transition: width .18s, background .18s; }
+  .how-dot.on { width: 24px; background: var(--gold); }
+  .how-count { flex: none; font-size: 12px; color: #b9c6f5; font-variant-numeric: tabular-nums; }
+  .mini-board { width: min(222px, 64vw, 33dvh); aspect-ratio: 1; margin: 6px auto; display: grid;
     grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr);
     background: #fbfcff; border: 2.5px solid #0d1738; border-radius: 10px; overflow: hidden;
     box-shadow: 0 10px 24px rgba(2,6,24,.45); }
@@ -213,7 +238,7 @@
   .how-steps li::before { counter-increment: hs; content: counter(hs); position: absolute; left: 0; top: 7px;
     width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
     background: linear-gradient(180deg, #ffe082, #f0b93c); color: #4a3200; font-weight: 900; font-size: 14px; }
-  .how-steps b, .how-sec p b { color: #fff; }
+  .how-steps b, .how-page p b { color: #fff; }
   .tip-box { padding: 10px 12px; border-radius: 13px; font-size: 13px; line-height: 1.65; color: #ffe9a8;
     background: rgba(184,134,11,.20); border: 1px solid rgba(255,217,94,.5); text-align: left; }
   .panel h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: .06em; }
@@ -241,7 +266,6 @@
   .rank-extra { font-size: 11px; color: #a9baf0; }
   .rank-score { font-weight: 900; color: #ffd95e; font-variant-numeric: tabular-nums; }
   .rank-msg { text-align: center; padding: 18px 6px; color: #c6d2ff; line-height: 1.7; }
-  .lb-status { font-size: 13px; color: #ffe9a8; min-height: 18px; }
   .log-item { text-align: left; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
   .log-item b { color: #ffd95e; }
   .log-item p { margin: 3px 0 0; font-size: 13px; }
@@ -251,11 +275,34 @@
     .hud .info b { font-size: 15px; }
     .intro-step b { font-size: 11.5px; }
   }
-  @media (max-height: 700px) {
-    .title-wrap h1 { font-size: 32px; }
-    .level-btn { padding: 3px 0 2px; font-size: 14px; }
-    .big-btn { padding: 10px; font-size: 17px; }
+  /* 矮屏手机：整体收紧，开始 / 游戏 / 玩法页都一屏装下不多一块 */
+  @media (max-height: 760px) {
+    .badge-text span { display: none; }
+    .seal { width: 26px; height: 26px; font-size: 17px; }
+    .title-wrap p { display: none; }
+    .intro-step span { display: none; }
+    .intro-step .n { width: 17px; height: 17px; font-size: 11px; }
+    .level-btn { font-size: 14px; }
+    .big-btn { font-size: 17px; }
+    .declaration { font-size: 9.5px; }
     #gameScreen { --board: min(94vw, 460px, calc(100dvh - 300px)); }
+    body.svip #gameScreen { --board: min(94vw, 460px, calc(100dvh - 348px)); }
+    .how-panel { padding: 14px 16px; }
+    .how-page > h3 { font-size: 15px; margin-bottom: 5px; }
+    .how-steps li { padding-top: 5px; padding-bottom: 5px; font-size: 13px; }
+    .how-steps li::before { top: 5px; width: 23px; height: 23px; font-size: 13px; }
+    .tip-box { padding: 8px 10px; font-size: 12.5px; }
+  }
+  @media (max-height: 700px) {
+    .account-chip small { display: none; }
+    .stat span { display: none; }
+    .section-label small { display: none; }
+  }
+  @media (max-height: 640px) {
+    .intro-goal { display: none; }
+    .how-sub { display: none; }
+    .mini-board { width: min(180px, 56vw, 30dvh); }
+    .rule-card span { display: none; }
   }
 </style>
 </head>
@@ -279,11 +326,11 @@
   <section class="intro-card" aria-label="游戏介绍">
     <div class="intro-head"><b>📖 第一次玩？30 秒学会</b>
       <button class="intro-more" id="introBtn" type="button">图文玩法 ›</button></div>
-    <p class="intro-goal">棋盘上有一些空格，把 <b>1–9</b> 填进去，让<b>每一行、每一列、每个粗框小九宫</b>里 1–9 各出现一次、不重复，全部填满就过关！</p>
+    <p class="intro-goal">把 <b>1–9</b> 填进空格，让<b>每一行、每一列、每个小九宫</b>里 1–9 各出现一次、不重复，填满就过关！</p>
     <div class="intro-steps">
-      <div class="intro-step"><span class="n">1</span><b>👆 点空格</b><span>先选中要填的格子</span></div>
-      <div class="intro-step"><span class="n">2</span><b>🔢 点数字</b><span>再点下方数字填入</span></div>
-      <div class="intro-step"><span class="n">3</span><b>🚫 别重复</b><span>同行同列同宫不能重</span></div>
+      <div class="intro-step"><span class="n">1</span><b>👆 点空格</b><span>先选中格子</span></div>
+      <div class="intro-step"><span class="n">2</span><b>🔢 点数字</b><span>再点数字填入</span></div>
+      <div class="intro-step"><span class="n">3</span><b>🚫 别重复</b><span>同行列宫不重</span></div>
     </div>
   </section>
 
@@ -349,7 +396,7 @@
     <button type="button" id="svipWinBtn">一键通关</button>
   </div>
 
-  <div class="game-foot">W 工作室出品 · 数独闯关 v1.2 · <button class="svip-entry inline" id="svipEntryGame" type="button">🔑 解锁SVIP</button></div>
+  <div class="game-foot">W 工作室出品 · 数独闯关 v1.3 · <button class="svip-entry inline" id="svipEntryGame" type="button">🔑 解锁SVIP</button></div>
 </main>
 
 <!-- ============ 弹窗 ============ -->
@@ -372,7 +419,6 @@
       <div class="stat"><b id="resMistakes">0</b><span>错误</span></div>
       <div class="stat"><b id="resScore">0</b><span>本关得分</span></div>
     </div>
-    <p class="lb-status center" id="lbStatus"></p>
     <div class="row-btns">
       <button class="btn-sub" id="resHomeBtn" type="button">回主页</button>
       <button class="btn-sub" id="resReplayBtn" type="button">再玩一次</button>
@@ -402,55 +448,63 @@
 </div>
 
 <div class="overlay" id="howOverlay" hidden>
-  <div class="panel" role="dialog" aria-labelledby="howTitle">
+  <div class="panel how-panel" role="dialog" aria-labelledby="howTitle">
     <h2 id="howTitle">📖 数独怎么玩</h2>
-    <p class="center">不用算术，只靠推理。把空格填满，就是这么简单。</p>
+    <p class="center how-sub">不用算术，只靠推理。把空格填满，就是这么简单。</p>
 
-    <div class="how-sec">
-      <h3>🎯 目标：每行、每列、每宫都是 1–9</h3>
-      <div class="mini-board" id="miniBoard" aria-hidden="true"></div>
-      <div class="mini-legend">
-        <span><i style="background:#c9dbff"></i>这一行</span>
-        <span><i style="background:#bdeee2"></i>这一列</span>
-        <span><i style="background:#ffe9a8"></i>这个小九宫</span>
-      </div>
-      <p>金色格子要填的数字，<b>不能和它同行、同列、同小九宫里已有的数字重复</b>。整张棋盘填满且处处不重复，就过关啦。</p>
-      <div class="rule-row">
-        <div class="rule-card"><b>↔️ 每一行</b><span>横着 9 格<br>1–9 各一次</span></div>
-        <div class="rule-card"><b>↕️ 每一列</b><span>竖着 9 格<br>1–9 各一次</span></div>
-        <div class="rule-card"><b>🔲 每个小九宫</b><span>粗框 3×3<br>1–9 各一次</span></div>
-      </div>
+    <div class="how-pages" id="howPages">
+      <section class="how-page" aria-label="第 1 页：目标">
+        <h3>🎯 目标：每行、每列、每宫都是 1–9</h3>
+        <div class="mini-board" id="miniBoard" aria-hidden="true"></div>
+        <div class="mini-legend">
+          <span><i style="background:#c9dbff"></i>这一行</span>
+          <span><i style="background:#bdeee2"></i>这一列</span>
+          <span><i style="background:#ffe9a8"></i>这个小九宫</span>
+        </div>
+        <p>金色格子要填的数字，<b>不能和它同行、同列、同小九宫里已有的数字重复</b>。整张棋盘填满且处处不重复，就过关啦。</p>
+        <div class="rule-row">
+          <div class="rule-card"><b>↔️ 每一行</b><span>横着 9 格<br>1–9 各一次</span></div>
+          <div class="rule-card"><b>↕️ 每一列</b><span>竖着 9 格<br>1–9 各一次</span></div>
+          <div class="rule-card"><b>🔲 每个小九宫</b><span>粗框 3×3<br>1–9 各一次</span></div>
+        </div>
+      </section>
+
+      <section class="how-page" aria-label="第 2 页：操作" hidden>
+        <h3>👆 操作就三步</h3>
+        <ol class="how-steps">
+          <li><b>点一个空格</b>把它选中，它所在的行、列、小九宫会自动变色，帮你看清哪些数字不能填。</li>
+          <li><b>点下方数字</b>填进去。数字下方写着「剩几」，表示这个数字全盘还差几个。</li>
+          <li><b>填对</b>数字会留下来；<b>填错</b>会变红并记一次错误，<b>错满 3 次本关失败</b>，所以别乱猜。</li>
+        </ol>
+      </section>
+
+      <section class="how-page" aria-label="第 3 页：工具" hidden>
+        <h3>🧰 工具怎么用</h3>
+        <p>✏️ <b>笔记：</b>拿不准时先打开笔记，在格子里记下「可能是几」，想清楚了再正式填，不会记错误。</p>
+        <p>💡 <b>提示：</b>每关 3 次，直接告诉你一格的正确答案（会扣一点分）。</p>
+        <p>↩️ <b>撤销 / 🧽 擦除：</b>填错了可以退回或擦掉重填。⏸️ 暂停时棋盘会盖住，计时也停。</p>
+      </section>
+
+      <section class="how-page" aria-label="第 4 页：技巧" hidden>
+        <h3>🌟 新手技巧</h3>
+        <div class="tip-box">先找<b>只差一个数字</b>的行、列或小九宫——答案一眼就能定。点一下棋盘上已有的数字，所有相同的数字都会亮起来，方便你排除位置。</div>
+        <p>⭐ 用时越短、错误和提示越少，星星越多，每关得分累积成总分。关卡从入门到大师，通关一关解锁下一关。</p>
+      </section>
     </div>
 
-    <div class="how-sec">
-      <h3>👆 操作就三步</h3>
-      <ol class="how-steps">
-        <li><b>点一个空格</b>把它选中，它所在的行、列、小九宫会自动变色，帮你看清哪些数字不能填。</li>
-        <li><b>点下方数字</b>填进去。数字下方写着「剩几」，表示这个数字全盘还差几个。</li>
-        <li><b>填对</b>数字会留下来；<b>填错</b>会变红并记一次错误，<b>错满 3 次本关失败</b>，所以别乱猜。</li>
-      </ol>
+    <div class="how-nav">
+      <button class="btn-sub how-nav-btn" id="howPrevBtn" type="button">‹ 上一页</button>
+      <div class="how-dots" id="howDots" role="tablist" aria-label="玩法介绍页码"></div>
+      <span class="how-count" id="howCount">1/4</span>
+      <button class="btn-main how-nav-btn" id="howNextBtn" type="button">下一页 ›</button>
     </div>
-
-    <div class="how-sec">
-      <h3>🧰 工具怎么用</h3>
-      <p>✏️ <b>笔记：</b>拿不准时先打开笔记，在格子里记下「可能是几」，想清楚了再正式填，不会记错误。</p>
-      <p>💡 <b>提示：</b>每关 3 次，直接告诉你一格的正确答案（会扣一点分）。</p>
-      <p>↩️ <b>撤销 / 🧽 擦除：</b>填错了可以退回或擦掉重填。⏸️ 暂停时棋盘会盖住，计时也停。</p>
-    </div>
-
-    <div class="how-sec">
-      <h3>🌟 新手技巧</h3>
-      <div class="tip-box">先找<b>只差一个数字</b>的行、列或小九宫——答案一眼就能定。点一下棋盘上已有的数字，所有相同的数字都会亮起来，方便你排除位置。</div>
-      <p>⭐ 用时越短、错误和提示越少，星星越多；每关得分累积起来上全网排行榜。关卡从入门到大师，通关一关解锁下一关。</p>
-    </div>
-
-    <div class="row-btns"><button class="btn-main" id="howCloseBtn" type="button">懂了，开始玩！</button></div>
   </div>
 </div>
 
 <div class="overlay" id="logOverlay" hidden>
   <div class="panel" role="dialog">
     <h2>📜 更新日志</h2>
+    <div class="log-item"><b>v1.3</b><p>玩法介绍改翻页式：一页一屏，点「上一页 / 下一页」或左右滑动翻页，不再长页滚动；游戏内不再重复上榜说明（大厅统一说明）；修复登录状态可能被覆盖的问题；开始与游戏画面按手机一屏适配，不多一块。</p></div>
     <div class="log-item"><b>v1.2</b><p>新增游戏介绍：首页「30 秒学会」卡片 + 图文玩法教程（行/列/小九宫示意图、操作三步、新手技巧），游戏内右上角「?」随时查看；界面全面美化，棋盘、数字键盘、关卡按钮按难度配色。</p></div>
     <div class="log-item"><b>v1.1</b><p>优化体验。</p></div>
     <div class="log-item"><b>v1.0</b><p>数独闯关首发：30 关难度递进（入门→大师），每题唯一解；笔记、提示、撤销、计时、星级评价；本地存档继续游戏；全网排行榜。</p></div>
@@ -810,6 +864,12 @@ document.addEventListener("visibilitychange", function () {
 });
 document.addEventListener("keydown", function (e) {
   if (!$("nameOverlay").hidden) return;
+  if (!$("howOverlay").hidden) {
+    if (e.key === "ArrowRight") $("howNextBtn").click();
+    else if (e.key === "ArrowLeft") $("howPrevBtn").click();
+    else if (e.key === "Escape") closeHow();
+    return;
+  }
   if ($("gameScreen").hidden || !G) return;
   var tag = (e.target && e.target.tagName) || "";
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -875,18 +935,64 @@ $("soundBtn").addEventListener("click", function () {
   if (settings.sound) { ensureAudio(); startMusic(); sfx("click"); }
 });
 var resumeAfterHelp = false;
-function openHow() { sfx("click"); $("howOverlay").hidden = false; $("howOverlay").querySelector(".panel").scrollTop = 0; }
+/* 玩法介绍翻页：一页一屏，按钮 / 圆点 / 左右滑动翻页，最后一页点按关闭 */
+var howPage = 0;
+function howPageEls() { return $("howPages").querySelectorAll(".how-page"); }
+function showHowPage(i) {
+  var pages = howPageEls();
+  howPage = Math.max(0, Math.min(pages.length - 1, i));
+  for (var k = 0; k < pages.length; k++) pages[k].hidden = k !== howPage;
+  var dots = $("howDots").querySelectorAll(".how-dot");
+  for (var d = 0; d < dots.length; d++) {
+    dots[d].classList.toggle("on", d === howPage);
+    dots[d].setAttribute("aria-selected", d === howPage ? "true" : "false");
+  }
+  $("howCount").textContent = (howPage + 1) + "/" + pages.length;
+  $("howPrevBtn").disabled = howPage === 0;
+  $("howNextBtn").textContent = howPage === pages.length - 1 ? "懂了，开始玩！" : "下一页 ›";
+}
+function buildHowDots() {
+  var box = $("howDots"), pages = howPageEls();
+  box.innerHTML = "";
+  for (var i = 0; i < pages.length; i++) {
+    (function (idx) {
+      var dot = document.createElement("button");
+      dot.type = "button"; dot.className = "how-dot"; dot.setAttribute("role", "tab");
+      dot.setAttribute("aria-label", "第 " + (idx + 1) + " 页");
+      dot.addEventListener("click", function () { sfx("click"); showHowPage(idx); });
+      box.appendChild(dot);
+    })(i);
+  }
+}
+function openHow() { sfx("click"); showHowPage(0); $("howOverlay").hidden = false; }
+function closeHow() {
+  $("howOverlay").hidden = true;
+  if (resumeAfterHelp && G && !G.over) { G.paused = false; renderAll(); }
+  resumeAfterHelp = false;
+}
 $("howBtn").addEventListener("click", openHow);
 $("introBtn").addEventListener("click", openHow);
 $("helpBtn").addEventListener("click", function () {
   if (G && !G.over && !G.paused) { G.paused = true; resumeAfterHelp = true; renderAll(); saveProgress(); }
   openHow();
 });
-$("howCloseBtn").addEventListener("click", function () {
-  $("howOverlay").hidden = true;
-  if (resumeAfterHelp && G && !G.over) { G.paused = false; renderAll(); }
-  resumeAfterHelp = false;
+$("howPrevBtn").addEventListener("click", function () { sfx("click"); showHowPage(howPage - 1); });
+$("howNextBtn").addEventListener("click", function () {
+  sfx("click");
+  if (howPage >= howPageEls().length - 1) closeHow(); else showHowPage(howPage + 1);
 });
+var howTouchX = null;
+$("howOverlay").addEventListener("touchstart", function (e) {
+  howTouchX = e.changedTouches[0].clientX;
+}, { passive: true });
+$("howOverlay").addEventListener("touchend", function (e) {
+  if (howTouchX == null) return;
+  var dx = e.changedTouches[0].clientX - howTouchX;
+  howTouchX = null;
+  if (Math.abs(dx) < 42) return;
+  if (dx < 0 && howPage < howPageEls().length - 1) showHowPage(howPage + 1);
+  else if (dx > 0 && howPage > 0) showHowPage(howPage - 1);
+}, { passive: true });
 /* 教程示意图：以第 1 关棋盘为例，高亮选中格的行 / 列 / 小九宫 */
 function buildMiniBoard() {
   var box = $("miniBoard"); if (!box) return;
@@ -949,21 +1055,40 @@ function randomPlayerName() {
 function lbSavedName() { try { return (localStorage.getItem(LB_NAME_KEY) || "").slice(0, 12); } catch (e) { return ""; } }
 function savePlayerAccount() {
   try {
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(playerAccount));
+    /* 回写时保留已有字段，尤其大厅登录写入的 token，不能冲掉登录态 */
+    var existing = null;
+    try { existing = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null"); } catch (e) {}
+    var out = {};
+    if (existing && typeof existing === "object") {
+      for (var k in existing) out[k] = existing[k];
+    }
+    out.id = playerAccount.id;
+    out.name = playerAccount.name;
+    out.locked = playerAccount.locked;
+    out.pendingSync = playerAccount.pendingSync;
+    if (existing && existing.token) out.token = existing.token;
+    else if (playerAccount.token) out.token = playerAccount.token;
+    else delete out.token;
+    if (out.token) playerAccount.token = out.token;
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(out));
     if (playerAccount.name) localStorage.setItem(LB_NAME_KEY, playerAccount.name);
   } catch (e) {}
 }
 function loadOrCreatePlayer() {
+  var saved = null;
   try {
-    var saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
+    saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "null");
     if (saved && typeof saved.id === "string" && saved.id) {
       var locked = saved.locked === true && !!cleanPlayerName(saved.name);
-      return { id: saved.id, name: cleanPlayerName(saved.name), locked: locked,
+      var loaded = { id: saved.id, name: cleanPlayerName(saved.name), locked: locked,
         pendingSync: locked && saved.pendingSync === true };
+      if (saved.token) loaded.token = saved.token;
+      return loaded;
     }
   } catch (e) {}
   var account = { id: randomPlayerId(), name: cleanPlayerName(lbSavedName()) || randomPlayerName(),
     locked: false, pendingSync: false };
+  if (saved && saved.token) account.token = saved.token;
   try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); } catch (e) {}
   return account;
 }
@@ -1103,34 +1228,15 @@ function lbFlushPending() {
     lbFlushPending();
   }).catch(function () {});
 }
+/* 成绩静默提交：上榜说明在大厅统一讲，游戏内不再提醒 */
 function lbSubmitTotal() {
   var score = totalScore();
-  if (SVIP_MODE) { $("lbStatus").textContent = ""; return; }
-  if (score <= 0) { $("lbStatus").textContent = ""; return; }
+  if (SVIP_MODE || score <= 0) return;
   var entry = { game: "sudoku", name: playerAccount.name, score: score,
     extra: "已通关 " + clearedCount() + "/" + TOTAL + " 关 · ⭐" + totalStars(),
     player_id: playerAccount.id };
-  if (!playerAccount.locked) {
-    lbQueuePending(entry);
-    $("lbStatus").textContent = "成绩已先存好，创建并锁定用户名后自动上榜。";
-    return;
-  }
-  $("lbStatus").textContent = "正在自动上报成绩…";
-  lbPostScore(entry).then(function (data) {
-    var rank = data && (data.rank || data.position || data.place);
-    if (rank) { $("lbStatus").textContent = "🏆 已自动上榜！全网第 " + rank + " 名"; return; }
-    lbFetch("/api/leaderboard?game=sudoku&limit=50").then(function (d) {
-      var rows = (d && d.rows) || [], found = 0;
-      for (var i = 0; i < rows.length; i++) {
-        if ((rows[i].player_id && rows[i].player_id === entry.player_id) ||
-            (rows[i].name === entry.name && Number(rows[i].score) >= entry.score)) { found = i + 1; break; }
-      }
-      $("lbStatus").textContent = found ? "🏆 已自动上榜！全网第 " + found + " 名" : "🏆 成绩已自动上报，点排行榜瞧瞧名次";
-    }).catch(function () { $("lbStatus").textContent = "🏆 成绩已自动上报！"; });
-  }).catch(function () {
-    lbQueuePending(entry);
-    $("lbStatus").textContent = "服务器暂时连不上，成绩已存到本地，下次打开游戏会自动补报。";
-  });
+  if (!playerAccount.locked) { lbQueuePending(entry); return; }
+  lbPostScore(entry).catch(function () { lbQueuePending(entry); });
 }
 function lbRenderMsg(html, withRetry) {
   var list = $("rankList"); list.innerHTML = "";
@@ -1150,7 +1256,7 @@ function lbLoadBoard() {
   lbRenderMsg("加载中…", false);
   lbFetch("/api/leaderboard?game=sudoku&limit=50").then(function (data) {
     var rows = (data && data.rows) || [];
-    if (!rows.length) { lbRenderMsg("还没有人上榜，<br>通关一局成绩自动上榜，拿下第一名！", false); return; }
+    if (!rows.length) { lbRenderMsg("还没有人上榜，<br>通关一局，拿下第一名！", false); return; }
     var list = $("rankList"); list.innerHTML = "";
     var medals = ["🥇","🥈","🥉"];
     rows.slice(0, 50).forEach(function (row, i) {
@@ -1289,6 +1395,8 @@ $("svipWinBtn").addEventListener("click", function () {
 /* ================= 启动 ================= */
 buildBoard();
 buildMiniBoard();
+buildHowDots();
+showHowPage(0);
 initSvipBar();
 try { if (localStorage.getItem(SVIP_KEY) === "1") setSvip(true); else refreshSvipEntry(); }
 catch (e) { refreshSvipEntry(); }
