@@ -4,8 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
-    <title>W工作室游戏大厅</title>
+    <title>W工作室小游戏 - 森林寻宝·星果合成·无尽打砖块·数独闯关 免费在线玩</title>
+    <meta name="description" content="W工作室小游戏大厅：森林寻宝闯关、星果合成大作战、无尽打砖块、数独闯关四款免费在线小游戏，免下载免注册，手机电脑点开即玩，还有全网排行榜。" />
+    <meta name="keywords" content="W工作室小游戏,森林寻宝,星果合成,无尽打砖块,数独闯关,免费在线玩,在线小游戏,手机小游戏" />
+    <meta name="author" content="W工作室" />
+    <meta name="robots" content="index,follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="W工作室游戏大厅" />
+    <meta property="og:title" content="W工作室小游戏 - 免费在线玩" />
+    <meta property="og:description" content="森林寻宝、星果合成、无尽打砖块、数独闯关，四款免费小游戏免下载点开即玩。" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="W工作室小游戏 - 免费在线玩" />
+    <meta name="twitter:description" content="森林寻宝、星果合成、无尽打砖块、数独闯关，四款免费小游戏免下载点开即玩。" />
+    <meta name="theme-color" content="#07120d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="W工作室" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%2307120d'/%3E%3Ctext x='90' y='128' font-size='104' font-weight='900' text-anchor='middle' fill='%23e8c46a' font-family='serif'%3EW%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2307120d'/%3E%3Ctext x='32' y='46' font-size='37' font-weight='900' text-anchor='middle' fill='%23e8c46a' font-family='serif'%3EW%3C/text%3E%3C/svg%3E" />
     <style>
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       html { touch-action: manipulation; }
@@ -717,6 +736,10 @@
     </main>
 
     <footer>
+      <p id="installHint" style="margin:0 0 14px;text-align:center;font-size:12.5px;color:#a9b89c;">
+        📱 想像 App 一样玩？浏览器菜单里点「添加到主屏幕」，桌面就有 W工作室 图标。
+        <button id="installBtn" type="button" hidden style="margin-left:6px;padding:4px 14px;border-radius:999px;font-size:12.5px;font-weight:900;color:#4a3405;background:linear-gradient(180deg,#ffe9a8,#e8c46a);border:0;">立即添加</button>
+      </p>
       <div class="declare-full">
         <span class="seal" aria-hidden="true">W</span>
         <div>
@@ -1446,6 +1469,36 @@
             }
           }
         });
+      })();
+    </script>
+    <script>
+      (function () {
+        'use strict';
+        // PWA：注册同目录 service worker（不支持或文件缺失时静默跳过）
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () { /* 无 sw 时照常玩 */ });
+          });
+        }
+        // 已从主屏幕打开时不再提示添加
+        var hint = document.getElementById('installHint');
+        var btn = document.getElementById('installBtn');
+        var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (standalone && hint) hint.hidden = true;
+        // 浏览器支持一键安装时显示按钮
+        var deferred = null;
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferred = e;
+          if (btn && !standalone) btn.hidden = false;
+        });
+        if (btn) btn.addEventListener('click', function () {
+          if (!deferred) return;
+          var showInstall = deferred.prompt.bind(deferred); // PWA 安装弹窗（非 window.prompt）
+          showInstall();
+          deferred.userChoice.then(function () { deferred = null; btn.hidden = true; });
+        });
+        window.addEventListener('appinstalled', function () { if (hint) hint.hidden = true; });
       })();
     </script>
   </body>

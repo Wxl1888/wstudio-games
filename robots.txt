@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wxl1888.github.io/wstudio-games/sitemap.xml
